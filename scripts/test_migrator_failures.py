@@ -8,7 +8,7 @@ module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
 class FailureTests(unittest.TestCase):
     def test_operations_batch_includes_order_node_filter(self):
         source=(Path(__file__).resolve().parents[1]/'migrations/lambda/handler.py').read_text()
-        self.assertIn('"070_operations_directories_pagination.sql", "084_operations_orders_node_filter.sql"',source)
+        self.assertIn('"084_operations_orders_node_filter.sql", "085_finance_payment_reference_conflicts.sql"',source)
 
     def test_rollback_fixture_isolated_with_savepoint(self):
         connection=MagicMock()

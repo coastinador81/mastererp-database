@@ -5,6 +5,8 @@ from database_apply_required import batch_for_paths,required
 class ClassifierTests(unittest.TestCase):
     def test_finance_receipts_use_operations_batch(self):
         self.assertEqual(batch_for_paths(None,['schema/055_finance_receipts_history.sql']),'operations')
+        self.assertEqual(batch_for_paths(None,['schema/085_finance_payment_reference_conflicts.sql']),'operations')
+        self.assertEqual(batch_for_paths(None,['tests/finance_payment_reference_conflicts_test.sql']),'operations')
     def test_catalog_relations_use_catalog_batch(self):
         self.assertEqual(batch_for_paths(None,['schema/071_catalog_product_relations.sql']),'catalog')
         self.assertEqual(batch_for_paths(None,['schema/072_catalog_pagination.sql']),'catalog')
