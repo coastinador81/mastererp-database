@@ -1,10 +1,10 @@
 BEGIN;
 INSERT INTO plataforma.roles(code,name)VALUES('qa-inventory-visible','Inventory visibility fixture');
-INSERT INTO plataforma.role_permissions(role_id,permission_code)SELECT r.id,p.code FROM plataforma.roles r CROSS JOIN plataforma.permissions p WHERE r.code='qa-inventory-visible'AND p.code IN('catalog.inventory.read','catalog.inventory.write','operations.nodes.read','operations.nodes.write');
+INSERT INTO plataforma.role_permissions(role_id,permission_code)SELECT r.id,p.code FROM plataforma.roles r CROSS JOIN plataforma.permissions p WHERE r.code='qa-inventory-visible'AND p.code IN('catalog.inventory.read','catalog.inventory.write','operations.nodes.read','operations.nodes.write','digital_sales.ecommerce.read','digital_sales.ecommerce.write');
 INSERT INTO plataforma.users(id,email,display_name)VALUES('00009301-0000-0000-0000-000000000001','qa-inventory-visible@example.invalid','Inventory Visible');
 INSERT INTO plataforma.tenants(id,code,slug,name,status)VALUES('00009302-0000-0000-0000-000000000001','qa-inventory-visible','qa-inventory-visible','Inventory Visible','active');
 INSERT INTO plataforma.user_tenants(tenant_id,user_id,role_id,status)SELECT '00009302-0000-0000-0000-000000000001','00009301-0000-0000-0000-000000000001',id,'active'FROM plataforma.roles WHERE code='qa-inventory-visible';
-INSERT INTO plataforma.tenant_modules(tenant_id,module_id,status)SELECT '00009302-0000-0000-0000-000000000001',id,'active'FROM plataforma.modules WHERE code IN('erp.catalog','erp.operations');
+INSERT INTO plataforma.tenant_modules(tenant_id,module_id,status)SELECT '00009302-0000-0000-0000-000000000001',id,'active'FROM plataforma.modules WHERE code IN('erp.catalog','erp.operations','digital_sales.ecommerce');
 INSERT INTO catalogo.monedas(codigo,nombre,decimales)VALUES('USD','US dollar',2)ON CONFLICT DO NOTHING;
 INSERT INTO organizacion.companies(id,tenant_id,legal_name,country_code,base_currency_code,timezone)VALUES('00009303-0000-0000-0000-000000000001','00009302-0000-0000-0000-000000000001','Fixture','VE','USD','America/Caracas');
 INSERT INTO organizacion.branches(id,tenant_id,company_id,code,name,branch_type,country_code,status)VALUES('00009304-0000-0000-0000-000000000001','00009302-0000-0000-0000-000000000001','00009303-0000-0000-0000-000000000001','MAIN','Main node','warehouse','VE','active');
@@ -22,4 +22,10 @@ DO $$DECLARE item jsonb;BEGIN
  IF item->>'initialized'<>'false'OR item->>'stock'<>'0'OR item->>'version'<>'0' THEN RAISE EXCEPTION 'Uninitialized product is not visible';END IF;
  IF item->>'category_ref'<>'qa-bebidas'OR item->>'category_name'<>'QA Bebidas' THEN RAISE EXCEPTION 'Canonical Ecommerce category is missing from inventory response';END IF;
  IF item->>'preferred_supplier_name'<>'Proveedor QA'OR item->>'preferred_supplier_code'<>'SUP-QA' THEN RAISE EXCEPTION 'Preferred Ecommerce supplier is missing from inventory response';END IF;
+ PERFORM set_config('app.current_operation','digital_sales.ecommerce.configure',true);
+ item:=ventas_digitales.tienda_configurar('00009303-0000-0000-0000-000000000001',NULL,'00009304-0000-0000-0000-000000000001','inventory-visible.example.test','Inventory visible',NULL,'{}');
+ item:=ventas_digitales.tienda_configurar('00009303-0000-0000-0000-000000000001',(item->>'id')::uuid,NULL,NULL,NULL,1,'{"status":"ACTIVE"}');
+ item:=ventas_digitales.catalogo_publico('inventory-visible.example.test',20,NULL);
+ IF jsonb_array_length(item->'products')<>1 OR item->'products'->0->>'id'<>'00009305-0000-0000-0000-000000000001'
+  OR item->'products'->0->>'available'<>'0' THEN RAISE EXCEPTION 'Storefront omitted an active product without initialized stock';END IF;
 END $$;ROLLBACK;

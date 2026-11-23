@@ -28,3 +28,6 @@ la variante comercial elegida en cada línea del pedido.
 fuente, actualiza idempotentemente una segunda captura del mismo día y expone
 funciones acotadas de escritura programada y lectura compartida. La tabla no
 concede acceso directo a `mastererp_app`.
+`081_storefront_zero_inventory_visibility.sql` publica productos activos aunque
+Inventario aún no tenga existencias para el nodo, proyectándolos con
+`available = 0`. No crea stock ni modifica la validación de reservas/checkout.

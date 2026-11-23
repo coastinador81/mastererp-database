@@ -4,6 +4,9 @@ Objetivo específico: Gestionar venta online; catálogo y finanzas conservan sus
 
 Responsabilidad: eCommerce, dentro de Ecommerce.
 Estado: esquema y funciones implementados en `schema/027_digital_sales_ecommerce.sql`.
+El catálogo público incluye productos activos sin inventario inicializado como
+agotados (`available = 0`); Inventario conserva la responsabilidad exclusiva de
+registrar cantidades reales y el checkout exige disponibilidad suficiente.
 
 
 ## Contrato y estado de esta capa
