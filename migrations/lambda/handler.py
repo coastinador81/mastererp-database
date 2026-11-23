@@ -494,10 +494,11 @@ def lambda_handler(event, context):
     except Exception as error:
         details = error.args[0] if error.args and isinstance(error.args[0], dict) else {}
         sqlstate = details.get("C", "unknown")
-        message = re.sub(r"[^A-Za-z0-9 _-]", "", str(details.get("M", "migration failed")))[:160]
+        raw_message = details.get("M") or str(error) or "migration failed"
+        message = re.sub(r"[^A-Za-z0-9 _-]", "", raw_message)[:160]
         return {"status":"failed","tests":"failed","phase":phase,"file":filename,
                 "sqlstate":sqlstate,"constraint":re.sub(r'[^A-Za-z0-9_]','',str(details.get('n','unknown'))),
-                "candidate_message":message,"committed_passes":committed_passes,
+                "candidate_message":message,"error_type":type(error).__name__,"committed_passes":committed_passes,
                 "correlation_id":correlation_id}
     finally:
         try:
