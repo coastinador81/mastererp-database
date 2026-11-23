@@ -16,7 +16,9 @@ INSERT INTO catalogo.proveedores_catalogo(tenant_id,tercero_id,codigo,creado_por
 INSERT INTO catalogo.producto_proveedores(tenant_id,producto_id,tercero_id,preferido)VALUES('00009302-0000-0000-0000-000000000001','00009305-0000-0000-0000-000000000001','00009307-0000-0000-0000-000000000001',true);
 SELECT set_config('app.current_user_id','00009301-0000-0000-0000-000000000001',true),set_config('app.current_tenant_id','00009302-0000-0000-0000-000000000001',true),set_config('app.current_company_id','00009303-0000-0000-0000-000000000001',true),set_config('app.correlation_id','00009306-0000-0000-0000-000000000001',true),set_config('app.current_operation','operations.nodes.configure',true);SET LOCAL ROLE mastererp_app;
 DO $$DECLARE item jsonb;BEGIN
- PERFORM operaciones.nodo_configurar('00009303-0000-0000-0000-000000000001','00009304-0000-0000-0000-000000000001','{"accepts_orders":true,"coverage_radius_km":5,"daily_capacity":100}');
+ item:=operaciones.nodo_configurar('00009303-0000-0000-0000-000000000001','00009304-0000-0000-0000-000000000001','{"accepts_orders":true,"coverage_radius_km":5,"daily_capacity":100}');
+ PERFORM set_config('app.current_operation','operations.nodes.transition',true);
+ item:=operaciones.nodo_transicionar('00009303-0000-0000-0000-000000000001','00009304-0000-0000-0000-000000000001',(item->>'version')::bigint,'ACTIVE','Enable Storefront test node');
  PERFORM set_config('app.current_operation','catalog.inventory.read',true);
  item:=catalogo.inventario_leer('00009303-0000-0000-0000-000000000001','00009304-0000-0000-0000-000000000001','00009305-0000-0000-0000-000000000001');
  IF item->>'initialized'<>'false'OR item->>'stock'<>'0'OR item->>'version'<>'0' THEN RAISE EXCEPTION 'Uninitialized product is not visible';END IF;
