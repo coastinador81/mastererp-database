@@ -158,6 +158,7 @@ TEST_FILES = (
     "usd_currency_reference_test.sql",
     "purchase_drafts_test.sql",
     "storefront_customer_identity_test.sql",
+    "storefront_customer_reclaim_test.sql",
     "common_party_code_test.sql",
     "customer_administration_test.sql",
     "customer_legacy_contact_test.sql",
