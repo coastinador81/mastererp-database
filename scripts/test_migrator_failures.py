@@ -1,11 +1,33 @@
 """Local fault injection: fail closed and report which schema commits survived."""
-import base64,hashlib,importlib.util,unittest
+import base64,hashlib,importlib.util,tempfile,unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock,patch
 spec=importlib.util.spec_from_file_location('migrator',Path(__file__).resolve().parents[1]/'migrations/lambda/handler.py')
 module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
 class FailureTests(unittest.TestCase):
+    def test_operations_batch_includes_order_node_filter(self):
+        source=(Path(__file__).resolve().parents[1]/'migrations/lambda/handler.py').read_text()
+        self.assertIn('"070_operations_directories_pagination.sql", "084_operations_orders_node_filter.sql"',source)
+
+    def test_rollback_fixture_isolated_with_savepoint(self):
+        connection=MagicMock()
+        with tempfile.TemporaryDirectory() as directory:
+            fixture=Path(directory)/'fixture.sql';fixture.write_text('BEGIN;SELECT 1;ROLLBACK;')
+            module.run_rollback_fixture(connection,fixture)
+        self.assertEqual([call.args[0] for call in connection.run.call_args_list],[
+            'SAVEPOINT rollback_fixture','SELECT 1;','SET CONSTRAINTS ALL IMMEDIATE',
+            'ROLLBACK TO SAVEPOINT rollback_fixture','RESET ROLE','RELEASE SAVEPOINT rollback_fixture'])
+
+    def test_rollback_fixture_recovers_before_propagating_failure(self):
+        connection=MagicMock();failure=RuntimeError('fixture failed')
+        connection.run.side_effect=[None,failure,None,None,None]
+        with tempfile.TemporaryDirectory() as directory:
+            fixture=Path(directory)/'fixture.sql';fixture.write_text('BEGIN;BROKEN;ROLLBACK;')
+            with self.assertRaises(RuntimeError):module.run_rollback_fixture(connection,fixture)
+        self.assertEqual([call.args[0] for call in connection.run.call_args_list][-3:],[
+            'ROLLBACK TO SAVEPOINT rollback_fixture','RESET ROLE','RELEASE SAVEPOINT rollback_fixture'])
+
     def test_phase6_accepts_only_exact_reviewed_artifact(self):
         body=b"\\set ON_ERROR_STOP on\nSELECT 1;\n"
         digest=hashlib.sha256(body).hexdigest();connection=MagicMock()
