@@ -107,6 +107,7 @@ SCHEMA_FILES = (
     "081_storefront_zero_inventory_visibility.sql",
     "082_catalog_product_preferred_supplier_listing.sql",
     "083_storefront_customer_identity_reclaim.sql",
+    "084_operations_orders_node_filter.sql",
 )
 CONFIRMED_BASELINE_SCHEMAS = (
     '015_frontend_context.sql',
