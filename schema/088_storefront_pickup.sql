@@ -64,9 +64,6 @@ BEGIN
  JOIN transporte.metodos_entrega m
   ON (m.tenant_id,m.empresa_id,m.id)=
      (selection.tenant_id,selection.empresa_id,selection.metodo_id)
- JOIN operaciones.nodos node
-  ON (node.tenant_id,node.empresa_id,node.id)=
-     (selection.tenant_id,selection.empresa_id,selection.nodo_id)
  WHERE store.tenant_id=tenant AND lower(store.dominio)=lower(p_dominio)
   AND store.estado='ACTIVE' AND selection.nodo_id=p_nodo
   AND selection.habilitado AND m.activo
