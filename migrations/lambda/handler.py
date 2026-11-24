@@ -181,6 +181,7 @@ TEST_FILES = (
     "storefront_store_payment_methods_test.sql",
     "operations_preparation_flow_test.sql",
     "operations_order_returns_test.sql",
+    "finance_payment_reference_conflicts_test.sql",
     "operations_route_archive_test.sql",
     "catalog_product_relations_test.sql",
     "catalog_pagination_test.sql",
