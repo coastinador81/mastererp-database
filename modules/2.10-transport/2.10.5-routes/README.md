@@ -4,6 +4,8 @@ Objetivo específico: Planificar recorridos operativos sin poseer repartidores.
 
 Responsabilidad: Rutas, dentro de Transporte.
 Estado: esquema y funciones implementados en `schema/026_operations_routes.sql`.
+`schema/086_operations_route_archive.sql` añade archivado lógico auditado y
+liberación transaccional de repartidor y pedidos pendientes.
 
 
 ## Contrato y estado de esta capa

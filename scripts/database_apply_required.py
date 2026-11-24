@@ -15,9 +15,11 @@ OPERATIONS_PATHS={
     'schema/068_finance_cancelled_payment_trace.sql',
     'schema/069_finance_cancelled_order_refunds.sql',
     'schema/085_finance_payment_reference_conflicts.sql',
+    'schema/086_operations_route_archive.sql',
     'tests/operations_fulfillment_ecommerce_test.sql',
     'tests/storefront_store_payment_methods_test.sql',
     'tests/finance_payment_reference_conflicts_test.sql',
+    'tests/operations_route_archive_test.sql',
 }
 
 def batch_for_paths(requested,paths):
