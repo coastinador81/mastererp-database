@@ -119,6 +119,7 @@ SCHEMA_FILES = (
     "084_operations_orders_node_filter.sql",
     "085_finance_payment_reference_conflicts.sql",
     "086_operations_route_archive.sql",
+    "087_transport_delivery_methods.sql",
 )
 CONFIRMED_BASELINE_SCHEMAS = (
     '015_frontend_context.sql',
