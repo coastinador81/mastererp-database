@@ -1,3 +1,5 @@
+BEGIN;
+
 DO $$ BEGIN
  IF transporte.tarifa_entrega_calcular(
   '{"kind":"DISTANCE","currency":"USD","base_fee":2,"included_km":5,"per_extra_km":0.5,"maximum_km":15}'::jsonb,
@@ -22,3 +24,5 @@ DO $$ BEGIN
   OR to_regprocedure('operaciones.bloquear_metodo_no_propio_en_reparto()') IS NULL THEN
   RAISE EXCEPTION 'Non-owned delivery methods are not protected from internal routes'; END IF;
 END $$;
+
+ROLLBACK;

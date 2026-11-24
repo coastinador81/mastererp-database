@@ -1,3 +1,5 @@
+BEGIN;
+
 DO $$ BEGIN
  IF to_regclass('administracion.referencias_pago_reportadas') IS NULL THEN
   RAISE EXCEPTION 'Reported payment reference ledger missing';
@@ -18,3 +20,5 @@ DO $$ BEGIN
   RAISE EXCEPTION 'Reported payment reference uniqueness missing';
  END IF;
 END $$;
+
+ROLLBACK;
