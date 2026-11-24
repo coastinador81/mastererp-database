@@ -426,6 +426,7 @@ def lambda_handler(event, context):
     if event.get("action") == "inspect_delivery_assignments":
         try:
             connection.run("BEGIN READ ONLY")
+            connection.run("SELECT set_config('app.current_tenant_id','9095f990-c1f7-4ccb-953d-f84083331bd6',true)")
             rows = connection.run("""
                 SELECT t.tenant_id::text, t.empresa_id::text, t.tienda_id::text,
                        t.metodo_id::text, t.nodo_id::text, t.habilitado,
