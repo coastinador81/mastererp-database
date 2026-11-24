@@ -65,7 +65,7 @@ BEGIN
   ON (m.tenant_id,m.empresa_id,m.id)=
      (selection.tenant_id,selection.empresa_id,selection.metodo_id)
  WHERE store.tenant_id=tenant AND lower(store.dominio)=lower(p_dominio)
-  AND store.estado='ACTIVE' AND selection.nodo_id=p_nodo
+  AND selection.nodo_id=p_nodo
   AND selection.habilitado AND m.activo
   );
  RETURN result;
