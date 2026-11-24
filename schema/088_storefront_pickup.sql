@@ -67,7 +67,7 @@ BEGIN
  WHERE store.tenant_id=tenant AND lower(store.dominio)=lower(p_dominio)
   AND selection.nodo_id=p_nodo
   AND selection.habilitado AND m.activo
-  );
+  ;
  RETURN result;
 END $$;
 
