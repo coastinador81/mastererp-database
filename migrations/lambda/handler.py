@@ -439,8 +439,34 @@ def lambda_handler(event, context):
                 ORDER BY t.nodo_id,t.orden
             """)
             routine = connection.run("SELECT md5(pg_get_functiondef('ventas_digitales.metodos_entrega_publicos(text,uuid)'::regprocedure))")[0][0]
+            context_row = connection.run("""
+                SELECT current_setting('app.current_tenant_id',true),
+                       plataforma.current_app_tenant_id()::text,
+                       current_user, session_user
+            """)[0]
+            counts = connection.run("""
+                SELECT
+                  (SELECT count(*) FROM ventas_digitales.tiendas s
+                   WHERE s.tenant_id=plataforma.current_app_tenant_id()
+                     AND lower(s.dominio)=lower('tienda-dev.uonify.com')),
+                  (SELECT count(*) FROM ventas_digitales.tienda_metodos_entrega t
+                   WHERE t.tenant_id=plataforma.current_app_tenant_id()
+                     AND t.nodo_id='f427c28a-3e9f-57c1-b2fa-670311389ea0'::uuid
+                     AND t.habilitado),
+                  (SELECT count(*)
+                   FROM ventas_digitales.tiendas s
+                   JOIN ventas_digitales.tienda_metodos_entrega t
+                     ON (t.tenant_id,t.empresa_id,t.tienda_id)=(s.tenant_id,s.empresa_id,s.id)
+                   JOIN transporte.metodos_entrega m
+                     ON (m.tenant_id,m.empresa_id,m.id)=(t.tenant_id,t.empresa_id,t.metodo_id)
+                   WHERE s.tenant_id=plataforma.current_app_tenant_id()
+                     AND lower(s.dominio)=lower('tienda-dev.uonify.com')
+                     AND t.nodo_id='f427c28a-3e9f-57c1-b2fa-670311389ea0'::uuid
+                     AND t.habilitado AND m.activo)
+            """)[0]
             result = connection.run("SELECT ventas_digitales.metodos_entrega_publicos('tienda-dev.uonify.com','f427c28a-3e9f-57c1-b2fa-670311389ea0'::uuid)")[0][0]
-            return {"status":"succeeded","read_only":True,"rows":rows,"routine_hash":routine,"function_result":result}
+            return {"status":"succeeded","read_only":True,"rows":rows,"routine_hash":routine,
+                    "context":context_row,"counts":counts,"function_result":result}
         finally:
             connection.run("ROLLBACK")
             connection.close()
