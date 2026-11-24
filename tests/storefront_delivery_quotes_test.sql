@@ -1,7 +1,7 @@
 BEGIN;
 
 DO $$ BEGIN
- IF transporte.tarifa_entrega_calcular(
+ IF (transporte.tarifa_entrega_calcular(
   '{"kind":"DISTANCE","currency":"USD","base_fee":2,"included_km":5,"per_extra_km":0.5,"maximum_km":15}'::jsonb,
   20,8)->>'fee')::numeric<>3.50 THEN
   RAISE EXCEPTION 'Distance pricing does not produce the expected fee'; END IF;
