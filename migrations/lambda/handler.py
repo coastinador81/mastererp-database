@@ -438,6 +438,7 @@ def lambda_handler(event, context):
                   AND t.tienda_id='8064d270-09a9-4fcc-b304-9842b8df117c'::uuid
                 ORDER BY t.nodo_id,t.orden
             """)
+            routine_row = connection.run("SELECT pg_get_functiondef('ventas_digitales.metodos_entrega_publicos(text,uuid)'::regprocedure)")[0][0]
             routine = connection.run("SELECT md5(pg_get_functiondef('ventas_digitales.metodos_entrega_publicos(text,uuid)'::regprocedure))")[0][0]
             context_row = connection.run("""
                 SELECT current_setting('app.current_tenant_id',true),
@@ -485,6 +486,7 @@ def lambda_handler(event, context):
             """)
             result = connection.run("SELECT ventas_digitales.metodos_entrega_publicos('tienda-dev.uonify.com','f427c28a-3e9f-57c1-b2fa-670311389ea0'::uuid)")[0][0]
             return {"status":"succeeded","read_only":True,"rows":rows,"routine_hash":routine,
+                    "routine_definition":routine_row,
                     "context":context_row,"counts":counts,"security":security,"policies":policies,
                     "function_result":result}
         finally:
