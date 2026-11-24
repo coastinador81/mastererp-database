@@ -71,11 +71,13 @@ BEGIN
   AND store.estado='ACTIVE' AND selection.nodo_id=p_nodo
   AND selection.habilitado AND m.activo
   AND node.estado='ACTIVE' AND node.acepta_pedidos
-  AND length(btrim(COALESCE(node.ubicacion->>'address',''))) BETWEEN 5 AND 500
-  AND jsonb_typeof(node.ubicacion->'latitude')='number'
-  AND (node.ubicacion->>'latitude')::numeric BETWEEN -90 AND 90
-  AND jsonb_typeof(node.ubicacion->'longitude')='number'
-  AND (node.ubicacion->>'longitude')::numeric BETWEEN -180 AND 180;
+  AND (m.tipo <> 'PICKUP' OR (
+    length(btrim(COALESCE(node.ubicacion->>'address',''))) BETWEEN 5 AND 500
+    AND jsonb_typeof(node.ubicacion->'latitude')='number'
+    AND (node.ubicacion->>'latitude')::numeric BETWEEN -90 AND 90
+    AND jsonb_typeof(node.ubicacion->'longitude')='number'
+    AND (node.ubicacion->>'longitude')::numeric BETWEEN -180 AND 180
+  ));
  RETURN result;
 END $$;
 
