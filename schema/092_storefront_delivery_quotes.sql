@@ -179,7 +179,7 @@ END $$;
 
 DROP TRIGGER IF EXISTS ruta_paradas_bloquear_pickup ON operaciones.ruta_paradas;
 DROP TRIGGER IF EXISTS ruta_paradas_bloquear_metodo_no_propio ON operaciones.ruta_paradas;
-CREATE TRIGGER ruta_paradas_bloquear_metodo_no_propio BEFORE INSERT OR UPDATE OF pedido_id
+CREATE TRIGGER ruta_paradas_bloquear_pickup BEFORE INSERT OR UPDATE OF pedido_id
  ON operaciones.ruta_paradas FOR EACH ROW EXECUTE FUNCTION operaciones.bloquear_metodo_no_propio_en_ruta();
 REVOKE ALL ON FUNCTION operaciones.bloquear_metodo_no_propio_en_ruta() FROM PUBLIC;
 
@@ -196,7 +196,7 @@ END $$;
 
 DROP TRIGGER IF EXISTS pedidos_bloquear_pickup_en_reparto ON operaciones.pedidos;
 DROP TRIGGER IF EXISTS pedidos_bloquear_metodo_no_propio_en_reparto ON operaciones.pedidos;
-CREATE TRIGGER pedidos_bloquear_metodo_no_propio_en_reparto BEFORE UPDATE OF estado
+CREATE TRIGGER pedidos_bloquear_pickup_en_reparto BEFORE UPDATE OF estado
  ON operaciones.pedidos FOR EACH ROW EXECUTE FUNCTION operaciones.bloquear_metodo_no_propio_en_reparto();
 REVOKE ALL ON FUNCTION operaciones.bloquear_metodo_no_propio_en_reparto() FROM PUBLIC;
 
