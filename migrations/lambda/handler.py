@@ -423,6 +423,25 @@ def lambda_handler(event, context):
             return configure_payments(connection, event, context)
         finally:
             connection.close()
+    if event.get("action") == "inspect_delivery_assignments":
+        try:
+            connection.run("BEGIN READ ONLY")
+            rows = connection.run("""
+                SELECT t.tenant_id::text, t.empresa_id::text, t.tienda_id::text,
+                       t.metodo_id::text, t.nodo_id::text, t.habilitado,
+                       m.activo, m.tipo, lower(s.dominio), s.estado
+                FROM ventas_digitales.tienda_metodos_entrega t
+                JOIN ventas_digitales.tiendas s ON (s.tenant_id,s.empresa_id,s.id)=(t.tenant_id,t.empresa_id,t.tienda_id)
+                JOIN transporte.metodos_entrega m ON (m.tenant_id,m.empresa_id,m.id)=(t.tenant_id,t.empresa_id,t.metodo_id)
+                WHERE t.tenant_id='9095f990-c1f7-4ccb-953d-f84083331bd6'::uuid
+                  AND t.tienda_id='8064d270-09a9-4fcc-b304-9842b8df117c'::uuid
+                ORDER BY t.nodo_id,t.orden
+            """)
+            routine = connection.run("SELECT md5(pg_get_functiondef('ventas_digitales.metodos_entrega_publicos(text,uuid)'::regprocedure))")[0][0]
+            return {"status":"succeeded","read_only":True,"rows":rows,"routine_hash":routine}
+        finally:
+            connection.run("ROLLBACK")
+            connection.close()
     if event.get("action", "apply_model") not in ("apply_model", "validate_common_party_code_candidate", "validate_customer_admin_candidate", "apply_operations_model", "validate_operations_candidate", "apply_catalog_model", "validate_catalog_candidate", "apply_supplier_model", "validate_supplier_candidate"):
         connection.close()
         raise ValueError("Unsupported migration action")
