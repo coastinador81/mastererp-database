@@ -16,6 +16,7 @@ OPERATIONS_PATHS={
     'schema/069_finance_cancelled_order_refunds.sql',
     'schema/085_finance_payment_reference_conflicts.sql',
     'schema/086_operations_route_archive.sql',
+    'schema/087_transport_delivery_methods.sql',
     'tests/operations_fulfillment_ecommerce_test.sql',
     'tests/storefront_store_payment_methods_test.sql',
     'tests/finance_payment_reference_conflicts_test.sql',
