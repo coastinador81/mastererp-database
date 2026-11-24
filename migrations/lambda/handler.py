@@ -464,9 +464,29 @@ def lambda_handler(event, context):
                      AND t.nodo_id='f427c28a-3e9f-57c1-b2fa-670311389ea0'::uuid
                      AND t.habilitado AND m.activo)
             """)[0]
+            security = connection.run("""
+                SELECT p.prosecdef, pg_get_userbyid(p.proowner),
+                       c.relname, c.relrowsecurity, c.relforcerowsecurity,
+                       pg_get_userbyid(c.relowner)
+                FROM pg_proc p
+                CROSS JOIN pg_class c
+                JOIN pg_namespace n ON n.oid=c.relnamespace
+                WHERE p.oid='ventas_digitales.metodos_entrega_publicos(text,uuid)'::regprocedure
+                  AND n.nspname='ventas_digitales'
+                  AND c.relname IN ('tiendas','tienda_metodos_entrega')
+                ORDER BY c.relname
+            """)
+            policies = connection.run("""
+                SELECT tablename,policyname,roles,qual
+                FROM pg_policies
+                WHERE schemaname IN ('ventas_digitales','transporte')
+                  AND tablename IN ('tiendas','tienda_metodos_entrega','metodos_entrega')
+                ORDER BY tablename,policyname
+            """)
             result = connection.run("SELECT ventas_digitales.metodos_entrega_publicos('tienda-dev.uonify.com','f427c28a-3e9f-57c1-b2fa-670311389ea0'::uuid)")[0][0]
             return {"status":"succeeded","read_only":True,"rows":rows,"routine_hash":routine,
-                    "context":context_row,"counts":counts,"function_result":result}
+                    "context":context_row,"counts":counts,"security":security,"policies":policies,
+                    "function_result":result}
         finally:
             connection.run("ROLLBACK")
             connection.close()
