@@ -21,7 +21,7 @@ DO $$ BEGIN
   NOT LIKE '%metodo_entrega_cotizar%' THEN
   RAISE EXCEPTION 'Checkout does not recalculate the canonical quote'; END IF;
  IF pg_get_functiondef('ventas_digitales.metodo_entrega_cotizar(text,uuid,uuid,numeric,jsonb)'::regprocedure)
-  NOT LIKE '%kind IN (''DISTANCE'', ''MIXED'')%' THEN
+  NOT LIKE '%kind IN (''DISTANCE'',''MIXED'')%' THEN
   RAISE EXCEPTION 'Coordinates are not scoped to distance-based pricing'; END IF;
  IF to_regprocedure('operaciones.bloquear_metodo_no_propio_en_ruta()') IS NULL
   OR to_regprocedure('operaciones.bloquear_metodo_no_propio_en_reparto()') IS NULL THEN
