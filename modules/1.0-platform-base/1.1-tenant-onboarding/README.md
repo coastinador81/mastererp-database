@@ -12,4 +12,9 @@ Capa: datos. Dependencias: contexto autenticado, tenant y contratos del padre cu
 
 Estado verificable: parcial: schemas 002–005 y tests de onboarding en el repositorio; autorización SQL validada en RDS DEV, commit 454fec7. Integración backend completa pendiente.
 
+La proyección de instalaciones contiene assessments, resource sets, bindings
+por empresa, planes con hash exacto, aprobaciones auditadas y ejecuciones. No
+guarda secretos ni datos operativos de los módulos. Estos registros no acreditan
+por sí solos un despliegue CloudFormation ni un smoke funcional aprobado.
+
 Validaciones: estructura local mediante scripts/validate_structure.py. Pendientes: contratos específicos, responsable nominal y pruebas funcionales antes de habilitar esta capacidad.
