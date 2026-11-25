@@ -12,6 +12,8 @@ INSERT INTO organizacion.companies(id,tenant_id,legal_name,country_code,base_cur
 INSERT INTO organizacion.branches(id,tenant_id,company_id,code,name,branch_type,country_code,status) VALUES('00007004-0000-0000-0000-000000000001','00007002-0000-0000-0000-000000000001','00007003-0000-0000-0000-000000000001','MAIN','Main node','warehouse','US','active');
 INSERT INTO organizacion.branches(id,tenant_id,company_id,code,name,branch_type,country_code,status) VALUES('00007004-0000-0000-0000-000000000002','00007002-0000-0000-0000-000000000001','00007003-0000-0000-0000-000000000001','ARCHIVED','Archived unused node','warehouse','US','active');
 INSERT INTO operaciones.nodos(id,tenant_id,empresa_id,estado,creado_por) VALUES('00007004-0000-0000-0000-000000000002','00007002-0000-0000-0000-000000000001','00007003-0000-0000-0000-000000000001','ARCHIVED','00007001-0000-0000-0000-000000000001');
+INSERT INTO organizacion.branches(id,tenant_id,company_id,code,name,branch_type,country_code,status) VALUES('00007004-0000-0000-0000-000000000003','00007002-0000-0000-0000-000000000001','00007003-0000-0000-0000-000000000001','RESTORE','Archived restorable node','store','US','active');
+INSERT INTO operaciones.nodos(id,tenant_id,empresa_id,estado,configuracion,creado_por) VALUES('00007004-0000-0000-0000-000000000003','00007002-0000-0000-0000-000000000001','00007003-0000-0000-0000-000000000001','ARCHIVED','{"archive_reason":"Temporary closure","archived_at":"2026-11-25T00:00:00Z"}','00007001-0000-0000-0000-000000000001');
 INSERT INTO catalogo.productos(id,tenant_id,codigo,nombre,precio,estado) VALUES('00007005-0000-0000-0000-000000000001','00007002-0000-0000-0000-000000000001','PRD-ONE','Product',10,'ACTIVE');
 INSERT INTO catalogo.productos(id,tenant_id,codigo,nombre,precio,estado) VALUES('00007005-0000-0000-0000-000000000002','00007002-0000-0000-0000-000000000001','PRD-ZERO','Zero Product',10,'ACTIVE');
 SELECT set_config('app.current_user_id','00007001-0000-0000-0000-000000000001',true),set_config('app.current_tenant_id','00007002-0000-0000-0000-000000000001',true),set_config('app.current_company_id','00007003-0000-0000-0000-000000000001',true),set_config('app.correlation_id','00007006-0000-0000-0000-000000000001',true),set_config('app.current_operation','operations.nodes.configure',true);
@@ -41,6 +43,11 @@ DO $$ DECLARE item jsonb; reservation jsonb; caught boolean:=false; BEGIN
  PERFORM set_config('app.current_operation','operations.nodes.delete',true);
  item:=operaciones.nodo_eliminar('00007003-0000-0000-0000-000000000001','00007004-0000-0000-0000-000000000002',1);
  IF item->>'deleted'<>'true' OR EXISTS(SELECT 1 FROM organizacion.branches WHERE id='00007004-0000-0000-0000-000000000002') THEN RAISE EXCEPTION 'Unused archived node deletion mismatch'; END IF;
+ IF jsonb_array_length(operaciones.nodos_leer('00007003-0000-0000-0000-000000000001',NULL,'ARCHIVED',50))<>1 THEN RAISE EXCEPTION 'Archived node filter mismatch'; END IF;
+ PERFORM set_config('app.current_operation','operations.nodes.restore',true);
+ item:=operaciones.nodo_restaurar('00007003-0000-0000-0000-000000000001','00007004-0000-0000-0000-000000000003',1,'Reapertura autorizada');
+ IF item->>'status'<>'DRAFT' OR item->>'accepts_orders'<>'false' OR (item->>'version')::int<>2 THEN RAISE EXCEPTION 'Archived node restore mismatch'; END IF;
+ IF jsonb_array_length(operaciones.nodos_leer('00007003-0000-0000-0000-000000000001',NULL,'ARCHIVED',50))<>0 THEN RAISE EXCEPTION 'Restored node remains archived'; END IF;
  IF has_table_privilege('mastererp_app','catalogo.inventarios','INSERT,UPDATE,DELETE') OR has_table_privilege('mastererp_app','operaciones.nodos','INSERT,UPDATE,DELETE') THEN RAISE EXCEPTION 'Direct DML leaked'; END IF;
 END $$;
 ROLLBACK;
