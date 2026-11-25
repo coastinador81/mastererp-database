@@ -28,6 +28,7 @@ OPERATIONS_PATHS={
     'schema/096_node_archive_guard.sql',
     'schema/097_archived_node_delete.sql',
     'schema/098_node_restore.sql',
+    'schema/099_node_archive_default_filter.sql',
     'tests/operations_fulfillment_ecommerce_test.sql',
     'tests/storefront_store_payment_methods_test.sql',
     'tests/finance_payment_reference_conflicts_test.sql',

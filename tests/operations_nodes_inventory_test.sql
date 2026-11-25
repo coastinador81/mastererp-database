@@ -43,6 +43,7 @@ DO $$ DECLARE item jsonb; reservation jsonb; caught boolean:=false; BEGIN
  PERFORM set_config('app.current_operation','operations.nodes.delete',true);
  item:=operaciones.nodo_eliminar('00007003-0000-0000-0000-000000000001','00007004-0000-0000-0000-000000000002',1);
  IF item->>'deleted'<>'true' OR EXISTS(SELECT 1 FROM organizacion.branches WHERE id='00007004-0000-0000-0000-000000000002') THEN RAISE EXCEPTION 'Unused archived node deletion mismatch'; END IF;
+ IF jsonb_array_length(operaciones.nodos_leer('00007003-0000-0000-0000-000000000001',NULL,NULL,50))<>1 THEN RAISE EXCEPTION 'Default node list exposed archived nodes'; END IF;
  IF jsonb_array_length(operaciones.nodos_leer('00007003-0000-0000-0000-000000000001',NULL,'ARCHIVED',50))<>1 THEN RAISE EXCEPTION 'Archived node filter mismatch'; END IF;
  PERFORM set_config('app.current_operation','operations.nodes.restore',true);
  item:=operaciones.nodo_restaurar('00007003-0000-0000-0000-000000000001','00007004-0000-0000-0000-000000000003',1,'Reapertura autorizada');

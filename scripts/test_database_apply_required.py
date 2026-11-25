@@ -13,6 +13,7 @@ class ClassifierTests(unittest.TestCase):
         self.assertEqual(batch_for_paths(None,['schema/096_node_archive_guard.sql']),'operations')
         self.assertEqual(batch_for_paths(None,['schema/097_archived_node_delete.sql']),'operations')
         self.assertEqual(batch_for_paths(None,['schema/098_node_restore.sql']),'operations')
+        self.assertEqual(batch_for_paths(None,['schema/099_node_archive_default_filter.sql']),'operations')
         self.assertEqual(batch_for_paths(None,['tests/storefront_delivery_quotes_test.sql']),'operations')
     def test_catalog_relations_use_catalog_batch(self):
         self.assertEqual(batch_for_paths(None,['schema/071_catalog_product_relations.sql']),'catalog')
