@@ -20,6 +20,9 @@ DO $$ BEGIN
  IF pg_get_functiondef('ventas_digitales.checkout_metodo_entrega_crear(text,text,text,jsonb,jsonb,uuid,jsonb,character varying,uuid)'::regprocedure)
   NOT LIKE '%metodo_entrega_cotizar%' THEN
   RAISE EXCEPTION 'Checkout does not recalculate the canonical quote'; END IF;
+ IF pg_get_functiondef('ventas_digitales.metodo_entrega_cotizar(text,uuid,uuid,numeric,jsonb)'::regprocedure)
+  NOT LIKE '%kind IN (''DISTANCE'', ''MIXED'')%' THEN
+  RAISE EXCEPTION 'Coordinates are not scoped to distance-based pricing'; END IF;
  IF to_regprocedure('operaciones.bloquear_metodo_no_propio_en_ruta()') IS NULL
   OR to_regprocedure('operaciones.bloquear_metodo_no_propio_en_reparto()') IS NULL THEN
   RAISE EXCEPTION 'Non-owned delivery methods are not protected from internal routes'; END IF;

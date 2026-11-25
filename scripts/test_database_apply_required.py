@@ -7,6 +7,8 @@ class ClassifierTests(unittest.TestCase):
         self.assertEqual(batch_for_paths(None,['schema/055_finance_receipts_history.sql']),'operations')
         self.assertEqual(batch_for_paths(None,['schema/085_finance_payment_reference_conflicts.sql']),'operations')
         self.assertEqual(batch_for_paths(None,['tests/finance_payment_reference_conflicts_test.sql']),'operations')
+        self.assertEqual(batch_for_paths(None,['schema/093_delivery_quote_distance_requirements.sql']),'operations')
+        self.assertEqual(batch_for_paths(None,['tests/storefront_delivery_quotes_test.sql']),'operations')
     def test_catalog_relations_use_catalog_batch(self):
         self.assertEqual(batch_for_paths(None,['schema/071_catalog_product_relations.sql']),'catalog')
         self.assertEqual(batch_for_paths(None,['schema/072_catalog_pagination.sql']),'catalog')

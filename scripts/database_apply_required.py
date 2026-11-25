@@ -17,10 +17,19 @@ OPERATIONS_PATHS={
     'schema/085_finance_payment_reference_conflicts.sql',
     'schema/086_operations_route_archive.sql',
     'schema/087_transport_delivery_methods.sql',
+    'schema/088_storefront_pickup.sql',
+    'schema/089_delivery_methods_public_query.sql',
+    'schema/090_delivery_methods_publication_source.sql',
+    'schema/091_checkout_payment_reference_uniqueness.sql',
+    'schema/092_storefront_delivery_quotes.sql',
+    'schema/093_delivery_quote_distance_requirements.sql',
     'tests/operations_fulfillment_ecommerce_test.sql',
     'tests/storefront_store_payment_methods_test.sql',
     'tests/finance_payment_reference_conflicts_test.sql',
     'tests/operations_route_archive_test.sql',
+    'tests/storefront_delivery_quotes_test.sql',
+    'tests/storefront_pickup_test.sql',
+    'tests/checkout_payment_reference_uniqueness_test.sql',
 }
 
 def batch_for_paths(requested,paths):
