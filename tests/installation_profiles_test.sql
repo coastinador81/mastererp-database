@@ -29,6 +29,11 @@ BEGIN
  IF (SELECT status FROM plataforma.deployment_plans WHERE id=plan)<>'APPROVED' THEN RAISE EXCEPTION 'Approval transition failed'; END IF;
  IF NOT EXISTS(SELECT 1 FROM auditoria.events WHERE entity_id=plan AND action='deployment.plan.approved'
   AND metadata->>'plan_sha256'=plan_hash::text) THEN RAISE EXCEPTION 'Approval audit is missing'; END IF;
+ SET LOCAL ROLE mastererp_app;
+ IF NOT EXISTS(SELECT 1 FROM plataforma.deployment_plans WHERE id=plan) THEN RAISE EXCEPTION 'Owner cannot read its plan'; END IF;
+ INSERT INTO plataforma.customer_installations(tenant_id,installation_ref,environment,region,foundation_version,source_release)
+ VALUES(tenant,'owner-api-write','DEV','eu-west-1','1.0.0','test');
+ RESET ROLE;
  BEGIN UPDATE plataforma.deployment_plans SET manifest=v_manifest||'{"changed":true}' WHERE id=plan;
   RAISE EXCEPTION 'Approved plan was mutable'; EXCEPTION WHEN check_violation THEN NULL; END;
  BEGIN INSERT INTO plataforma.company_resource_bindings(tenant_id,company_id,installation_id,resource_set_id,status)
