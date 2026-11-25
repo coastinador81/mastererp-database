@@ -3,6 +3,10 @@ from unittest.mock import patch
 from types import SimpleNamespace
 from database_apply_required import batch_for_paths,required
 class ClassifierTests(unittest.TestCase):
+    def test_installation_control_has_its_own_reviewed_batch(self):
+        for path in ('schema/102_installation_resource_sets.sql','schema/103_installation_plan_guards.sql',
+                     'schema/104_installation_control_access.sql','tests/installation_profiles_test.sql'):
+            self.assertEqual(batch_for_paths(None,[path]),'installation')
     def test_finance_receipts_use_operations_batch(self):
         self.assertEqual(batch_for_paths(None,['schema/055_finance_receipts_history.sql']),'operations')
         self.assertEqual(batch_for_paths(None,['schema/085_finance_payment_reference_conflicts.sql']),'operations')
