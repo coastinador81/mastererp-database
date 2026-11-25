@@ -128,6 +128,7 @@ SCHEMA_FILES = (
     "093_delivery_quote_distance_requirements.sql",
     "094_nodes_crud_delivery_method_archive.sql",
     "095_delivery_method_archive_guard.sql",
+    "096_node_archive_guard.sql",
 )
 CONFIRMED_BASELINE_SCHEMAS = (
     '015_frontend_context.sql',
@@ -450,7 +451,7 @@ def lambda_handler(event, context):
                       "066_operations_order_cancellation_matrix.sql",
                       "068_finance_cancelled_payment_trace.sql",
                       "069_finance_cancelled_order_refunds.sql")
-    applied_schema = applied_schema + ("070_operations_directories_pagination.sql", "084_operations_orders_node_filter.sql", "085_finance_payment_reference_conflicts.sql", "086_operations_route_archive.sql", "087_transport_delivery_methods.sql", "088_storefront_pickup.sql", "089_delivery_methods_public_query.sql", "090_delivery_methods_publication_source.sql", "091_checkout_payment_reference_uniqueness.sql", "092_storefront_delivery_quotes.sql", "093_delivery_quote_distance_requirements.sql", "094_nodes_crud_delivery_method_archive.sql", "095_delivery_method_archive_guard.sql")
+    applied_schema = applied_schema + ("070_operations_directories_pagination.sql", "084_operations_orders_node_filter.sql", "085_finance_payment_reference_conflicts.sql", "086_operations_route_archive.sql", "087_transport_delivery_methods.sql", "088_storefront_pickup.sql", "089_delivery_methods_public_query.sql", "090_delivery_methods_publication_source.sql", "091_checkout_payment_reference_uniqueness.sql", "092_storefront_delivery_quotes.sql", "093_delivery_quote_distance_requirements.sql", "094_nodes_crud_delivery_method_archive.sql", "095_delivery_method_archive_guard.sql", "096_node_archive_guard.sql")
     operations = event.get("action") in ("apply_operations_model", "validate_operations_candidate")
     catalog = event.get("action") in ("apply_catalog_model", "validate_catalog_candidate")
     selected_schema = ("071_catalog_product_relations.sql","072_catalog_pagination.sql","073_catalog_inventory_product_visibility.sql","074_storefront_nodes_variants.sql","075_canonical_exchange_rates.sql","076_company_fiscal_frontend_context.sql","077_company_fiscal_profile.sql","079_inventory_product_category.sql","080_inventory_product_preferred_supplier.sql","081_storefront_zero_inventory_visibility.sql","082_catalog_product_preferred_supplier_listing.sql","083_storefront_customer_identity_reclaim.sql") if catalog else applied_schema[1:] if operations else applied_schema[:1]
