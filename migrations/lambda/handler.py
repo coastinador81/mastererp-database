@@ -200,6 +200,7 @@ TEST_FILES = (
     "storefront_delivery_quotes_test.sql",
     "operations_route_archive_test.sql",
     "storefront_pickup_test.sql",
+    "delivery_method_restore_test.sql",
     "catalog_product_relations_test.sql",
     "catalog_pagination_test.sql",
     "catalog_inventory_product_visibility_test.sql",
