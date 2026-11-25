@@ -139,6 +139,7 @@ SCHEMA_FILES = (
     "104_installation_control_access.sql",
     "105_storefront_original_presentation.sql",
     "106_installation_deployment_runs.sql",
+    "107_deployment_plan_supersession.sql",
 )
 CONFIRMED_BASELINE_SCHEMAS = (
     '015_frontend_context.sql',
@@ -469,7 +470,7 @@ def lambda_handler(event, context):
     catalog = event.get("action") in ("apply_catalog_model", "validate_catalog_candidate")
     installation = event.get("action") in ("apply_installation_model", "validate_installation_candidate")
     original_presentation = event.get("action") in ("apply_original_presentation_model", "validate_original_presentation_candidate")
-    installation_schema = ("102_installation_resource_sets.sql","103_installation_plan_guards.sql","104_installation_control_access.sql","106_installation_deployment_runs.sql")
+    installation_schema = ("102_installation_resource_sets.sql","103_installation_plan_guards.sql","104_installation_control_access.sql","106_installation_deployment_runs.sql","107_deployment_plan_supersession.sql")
     selected_schema = installation_schema if installation else ("071_catalog_product_relations.sql","072_catalog_pagination.sql","073_catalog_inventory_product_visibility.sql","074_storefront_nodes_variants.sql","075_canonical_exchange_rates.sql","076_company_fiscal_frontend_context.sql","077_company_fiscal_profile.sql","079_inventory_product_category.sql","080_inventory_product_preferred_supplier.sql","081_storefront_zero_inventory_visibility.sql","082_catalog_product_preferred_supplier_listing.sql","083_storefront_customer_identity_reclaim.sql") if catalog else applied_schema[1:] if operations else applied_schema[:1]
     selected_tests = (("catalog_products_test.sql","catalog_brands_suppliers_test.sql","catalog_product_relations_test.sql","catalog_pagination_test.sql","catalog_inventory_product_visibility_test.sql","storefront_customer_identity_test.sql","storefront_customer_reclaim_test.sql","canonical_exchange_rates_test.sql","frontend_context_test.sql","company_fiscal_profile_test.sql") if catalog else ("operations_orders_test.sql", "operations_fulfillment_ecommerce_test.sql",
                        "storefront_store_payment_methods_test.sql", "operations_order_returns_test.sql",
