@@ -18,6 +18,12 @@ DO $$ DECLARE c jsonb; rejected boolean:=false; BEGIN
  c:=plataforma.current_frontend_context();
  IF jsonb_array_length(c->'companies')<>1 OR NOT(c->'permissions' ? 'administration.parties.read')
  OR c->'permissions' ? 'administration.parties.write' THEN RAISE EXCEPTION 'Wrong context'; END IF;
+ IF NOT(c->'modules' ? 'erp.finance')
+ OR NOT EXISTS(SELECT 1 FROM jsonb_array_elements(c->'module_catalog') item
+   WHERE item->>'code'='erp.finance' AND item->>'status'='available')
+ OR EXISTS(SELECT 1 FROM jsonb_array_elements(c->'module_catalog') item
+   WHERE item->>'code'='erp.inventory' AND item->>'status' NOT IN ('not_acquired','available'))
+ THEN RAISE EXCEPTION 'Wrong effective module catalog'; END IF;
  IF c->'companies'->0->>'name'<>'Frontend company'
  OR c->'companies'->0->>'legal_name'<>'Frontend context company legal'
  OR c->'companies'->0->>'tax_identifier'<>'J-12345678-9'

@@ -26,6 +26,8 @@ class ClassifierTests(unittest.TestCase):
         self.assertEqual(batch_for_paths(None,['schema/077_company_fiscal_profile.sql']),'catalog')
         self.assertEqual(batch_for_paths(None,['schema/081_storefront_zero_inventory_visibility.sql']),'catalog')
         self.assertEqual(batch_for_paths(None,['schema/083_storefront_customer_identity_reclaim.sql']),'catalog')
+        self.assertEqual(batch_for_paths(None,['schema/101_effective_module_catalog.sql']),'catalog')
+        self.assertEqual(batch_for_paths(None,['tests/frontend_context_test.sql']),'catalog')
         self.assertEqual(batch_for_paths(None,['tests/company_fiscal_profile_test.sql']),'catalog')
     def test_explicit_dispatch(self):self.assertTrue(required('workflow_dispatch','','a'*40))
     def test_initial_push_fails_safe(self):self.assertTrue(required('push','0'*40,'a'*40))
