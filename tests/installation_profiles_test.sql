@@ -1,6 +1,7 @@
 BEGIN;
 DO $$
 DECLARE tenant uuid; actor uuid; company uuid; installation uuid; assessment uuid; resource_set uuid; plan uuid;
+ deployment_run uuid;
  plan_hash char(64):=repeat('a',64); v_manifest jsonb;
 BEGIN
  INSERT INTO plataforma.users(email,display_name) VALUES('profiles@example.invalid','Profiles Test') RETURNING id INTO actor;
@@ -33,6 +34,14 @@ BEGIN
  IF NOT EXISTS(SELECT 1 FROM plataforma.deployment_plans WHERE id=plan) THEN RAISE EXCEPTION 'Owner cannot read its plan'; END IF;
  INSERT INTO plataforma.customer_installations(tenant_id,installation_ref,environment,region,foundation_version,source_release)
  VALUES(tenant,'owner-api-write','DEV','eu-west-1','1.0.0','test');
+ INSERT INTO plataforma.deployment_runs(tenant_id,plan_id,attempt,status,operation_mode,idempotency_key,
+  plan_sha256,requested_by,receipt) VALUES(tenant,plan,1,'QUEUED','CREATE_NEW','portugal-create-1',
+  plan_hash,actor,'{"schema_version":"deployment-receipt-v1"}') RETURNING id INTO deployment_run;
+ IF deployment_run IS NULL THEN RAISE EXCEPTION 'Deployment run was not created'; END IF;
+ BEGIN INSERT INTO plataforma.deployment_runs(tenant_id,plan_id,attempt,status,operation_mode,idempotency_key,
+  plan_sha256,requested_by) VALUES(tenant,plan,2,'QUEUED','CREATE_NEW','portugal-create-2',
+  repeat('b',64),actor); RAISE EXCEPTION 'Unapproved deployment hash accepted';
+  EXCEPTION WHEN foreign_key_violation OR check_violation THEN NULL; END;
  RESET ROLE;
  BEGIN UPDATE plataforma.deployment_plans SET manifest=v_manifest||'{"changed":true}' WHERE id=plan;
   RAISE EXCEPTION 'Approved plan was mutable'; EXCEPTION WHEN check_violation THEN NULL; END;
