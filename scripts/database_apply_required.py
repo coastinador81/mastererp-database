@@ -26,6 +26,7 @@ OPERATIONS_PATHS={
     'schema/094_nodes_crud_delivery_method_archive.sql',
     'schema/095_delivery_method_archive_guard.sql',
     'schema/096_node_archive_guard.sql',
+    'schema/097_archived_node_delete.sql',
     'tests/operations_fulfillment_ecommerce_test.sql',
     'tests/storefront_store_payment_methods_test.sql',
     'tests/finance_payment_reference_conflicts_test.sql',

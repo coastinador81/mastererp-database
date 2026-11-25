@@ -10,6 +10,8 @@ INSERT INTO plataforma.tenant_modules(tenant_id,module_id,status) SELECT '000070
 INSERT INTO catalogo.monedas(codigo,nombre,decimales) VALUES('USD','US dollar',2) ON CONFLICT DO NOTHING;
 INSERT INTO organizacion.companies(id,tenant_id,legal_name,country_code,base_currency_code,timezone) VALUES('00007003-0000-0000-0000-000000000001','00007002-0000-0000-0000-000000000001','Fixture','US','USD','UTC');
 INSERT INTO organizacion.branches(id,tenant_id,company_id,code,name,branch_type,country_code,status) VALUES('00007004-0000-0000-0000-000000000001','00007002-0000-0000-0000-000000000001','00007003-0000-0000-0000-000000000001','MAIN','Main node','warehouse','US','active');
+INSERT INTO organizacion.branches(id,tenant_id,company_id,code,name,branch_type,country_code,status) VALUES('00007004-0000-0000-0000-000000000002','00007002-0000-0000-0000-000000000001','00007003-0000-0000-0000-000000000001','ARCHIVED','Archived unused node','warehouse','US','active');
+INSERT INTO operaciones.nodos(id,tenant_id,empresa_id,estado,creado_por) VALUES('00007004-0000-0000-0000-000000000002','00007002-0000-0000-0000-000000000001','00007003-0000-0000-0000-000000000001','ARCHIVED','00007001-0000-0000-0000-000000000001');
 INSERT INTO catalogo.productos(id,tenant_id,codigo,nombre,precio,estado) VALUES('00007005-0000-0000-0000-000000000001','00007002-0000-0000-0000-000000000001','PRD-ONE','Product',10,'ACTIVE');
 INSERT INTO catalogo.productos(id,tenant_id,codigo,nombre,precio,estado) VALUES('00007005-0000-0000-0000-000000000002','00007002-0000-0000-0000-000000000001','PRD-ZERO','Zero Product',10,'ACTIVE');
 SELECT set_config('app.current_user_id','00007001-0000-0000-0000-000000000001',true),set_config('app.current_tenant_id','00007002-0000-0000-0000-000000000001',true),set_config('app.current_company_id','00007003-0000-0000-0000-000000000001',true),set_config('app.correlation_id','00007006-0000-0000-0000-000000000001',true),set_config('app.current_operation','operations.nodes.configure',true);
@@ -36,6 +38,9 @@ DO $$ DECLARE item jsonb; reservation jsonb; caught boolean:=false; BEGIN
  PERFORM set_config('app.current_operation','catalog.inventory.reserve',true);
  BEGIN PERFORM catalogo.inventario_reservar('00007003-0000-0000-0000-000000000001','00007004-0000-0000-0000-000000000001','[{"product_id":"00007005-0000-0000-0000-000000000001","quantity":99}]','ORDER-2','inventory-insufficient-key'); EXCEPTION WHEN check_violation THEN caught:=true; END;
  IF NOT caught THEN RAISE EXCEPTION 'Insufficient inventory accepted'; END IF;
+ PERFORM set_config('app.current_operation','operations.nodes.delete',true);
+ item:=operaciones.nodo_eliminar('00007003-0000-0000-0000-000000000001','00007004-0000-0000-0000-000000000002',1);
+ IF item->>'deleted'<>'true' OR EXISTS(SELECT 1 FROM organizacion.branches WHERE id='00007004-0000-0000-0000-000000000002') THEN RAISE EXCEPTION 'Unused archived node deletion mismatch'; END IF;
  IF has_table_privilege('mastererp_app','catalogo.inventarios','INSERT,UPDATE,DELETE') OR has_table_privilege('mastererp_app','operaciones.nodos','INSERT,UPDATE,DELETE') THEN RAISE EXCEPTION 'Direct DML leaked'; END IF;
 END $$;
 ROLLBACK;
