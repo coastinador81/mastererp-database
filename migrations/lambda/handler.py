@@ -426,6 +426,12 @@ def lambda_handler(event, context):
             return provision(connection, event, context)
         finally:
             connection.close()
+    if event.get("action") == "manage_control_plane_service_grant":
+        from control_plane_access import manage
+        try:
+            return manage(connection, event, context)
+        finally:
+            connection.close()
     if event.get("action") == "validate_administration":
         from administration_validation import validate, concurrency
         try:
