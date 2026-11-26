@@ -5,7 +5,7 @@ Antes de trabajar aquí, leer el [README de `0-uonify`](../README.md): sus «Reg
 Objetivo específico: guardar en git, como copia exacta, las migraciones de la base de datos propia de la app de Uonify que corre en https://dev.uonify.com, y las reglas para cambiarlas.
 
 Responsabilidad: las migraciones SQL del PostgreSQL propio de Uonify en DEV. No es SQL de MasterERP: no va a la RDS compartida ni pasa por el migrador del equipo.
-Estado: las 139 migraciones de la base propia llegaron a `migrations/` en `48bbbfa` (PR #4, fusionado en `1236254`, 08-11-2026), como copia exacta de `/app/migrations` de la imagen de la API de DEV, y la 143 en `25c7c2f` (PR #9, 10-11-2026): hoy son 140. Fusionar aquí no aplica nada en DEV ni en la RDS: el puente de migraciones (sección «CI») las prueba en un PostgreSQL desechable y publica el conjunto en S3.
+Estado: las 139 migraciones de la base propia llegaron a `migrations/` en `48bbbfa` (PR #4, fusionado en `1236254`, 08-11-2026), como copia exacta de `/app/migrations` de la imagen de la API de DEV, y la 143 en `25c7c2f` (PR #9, 10-11-2026). La 144 añadió el control local de clientes, módulos e instalaciones: hoy son 141. Fusionar aquí no aplica nada en DEV ni en la RDS: el puente de migraciones (sección «CI») las prueba en un PostgreSQL desechable y publica el conjunto en S3.
 
 ## Contrato y estado de esta capa
 
@@ -43,7 +43,7 @@ cd modules/0-uonify/0.2-app/migrations && shasum -a 256 *.sql | shasum -a 256
 
 - La única fuente es la imagen desplegada, no un árbol de trabajo: el árbol local anterior tiene en 131, 135, 136 y 137 migraciones que no son las de DEV.
 - El conversation-worker (línea CONV, `uonify-dev-conv:devorigin-20261107`) lleva solo 108 de las 139, con el mismo sha256. Se unificará con la API en un paso propio.
-- Después llegó la 143 (`143_erp_connections.sql`, en `25c7c2f`, PR #9), que no viene de la imagen. Hoy hay 140 ficheros, y la huella del conjunto, calculada igual, es `d0d768cec2a4535e6a88f9a450558ded3b11263077a37ca2e484a7c8dedf153b`, la del primer `migrations.lock` del plan F1. El job `validar` la da en cada run.
+- Después llegaron la 143 (`143_erp_connections.sql`) y la 144 (`144_admin_customer_control_plane.sql`), que no vienen de la imagen original. Hoy hay 141 ficheros. El puente validó la cadena 001→144 dos veces en el run `45837246291`; su huella es `bdcb422b05c952549af5f56c6245abaf3cdd72e6e9097f6c13d6c32c25abd8dc`. La publicación en S3 sigue siendo una operación separada y restringida a la cuenta autorizada.
 
 ## Cómo se aplican
 
@@ -84,7 +84,7 @@ Migraciones ya aplicadas en DEV que llegaron como copia exacta (lista cerrada; v
 ## Cambiar o añadir una migración
 
 1. Una migración aplicada no se edita, renombra, borra ni reordena: su nombre es la clave de `schema_migrations` y su sha256 se comprueba en cada arranque. Corregir es añadir una nueva.
-2. Número: el siguiente por encima del mayor (hoy la 143, así que la próxima es la 144). Nunca se rellenan huecos (127, 131, 135, 136) ni se repite un número: una base nueva las aplicaría en otro orden que DEV.
+2. Número: el siguiente por encima del mayor (hoy la 144, así que la próxima es la 145). Nunca se rellenan huecos (127, 131, 135, 136) ni se repite un número: una base nueva las aplicaría en otro orden que DEV.
 3. Nombre `NNN_<tema>.sql` en snake_case, como las existentes; un tema por fichero; 500 líneas como máximo; sin secretos, UUID ni datos reales.
 4. Prueba: la cadena completa, de la 001 a la nueva, con el mismo `Database.migrate()` de la API sobre un PostgreSQL 17 desechable y vacío, dos veces. Aplicar los ficheros con `psql` no equivale: `migrate()` los ejecuta todos en una sola transacción, y una migración que solo funcione fichero a fichero impediría arrancar la API en DEV. La hace el job `validar` del puente en cada PR (sección «CI»), con el `postgres:17-alpine` de DEV fijado por digest y usuario y base `uonify` (infrastructure, `modules/0-uonify/0.2-app/host/runtime/compose.yaml:135-143`); nada se prueba en local. Por último, las pruebas que indique el README de `backend/modules/0-uonify/0.2-app` en platform.
 5. El SQL va en este repo y el código que lo usa, en platform: los dos PR se fusionan el mismo día.
