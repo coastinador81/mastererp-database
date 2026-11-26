@@ -46,6 +46,8 @@ BEGIN
   RAISE EXCEPTION 'Provider onboarding expired' USING ERRCODE='23514';END IF;
  RETURN jsonb_build_object('attempt_id',current.id,'connection_ref',current.connection_ref,
   'setup_mode',current.setup_mode,'status',current.status,'provider_account_ref',current.provider_account_ref,
+  'charges_enabled',current.charges_enabled,'payouts_enabled',current.payouts_enabled,
+  'details_submitted',current.details_submitted,'requirements_due_count',current.requirements_due_count,
   'version',current.version);
 END $$;
 
