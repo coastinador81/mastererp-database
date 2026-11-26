@@ -30,6 +30,7 @@ OPERATIONS_PATHS={
     'schema/098_node_restore.sql',
     'schema/099_node_archive_default_filter.sql',
     'schema/100_delivery_method_restore.sql',
+    'schema/111_nexus_shipping_provider_enforcement.sql',
     'tests/operations_fulfillment_ecommerce_test.sql',
     'tests/storefront_store_payment_methods_test.sql',
     'tests/finance_payment_reference_conflicts_test.sql',
@@ -38,6 +39,7 @@ OPERATIONS_PATHS={
     'tests/storefront_pickup_test.sql',
     'tests/checkout_payment_reference_uniqueness_test.sql',
     'tests/delivery_method_restore_test.sql',
+    'tests/nexus_shipping_provider_enforcement_test.sql',
 }
 
 def batch_for_paths(requested,paths):

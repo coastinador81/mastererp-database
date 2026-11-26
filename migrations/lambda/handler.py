@@ -1,34 +1,14 @@
 """Migration Lambda for the MasterERP DEV PostgreSQL database."""
 
-import base64
 import hashlib
 import json
 import os
 import re
-import ssl
 from pathlib import Path
 
 import boto3
 import pg8000.native
-
-
-def run_rollback_fixture(connection, path):
-    """Keep rollback-only tests inside the caller transaction; check deferred FKs."""
-    text = path.read_text(encoding="utf-8").strip()
-    if not text.startswith("BEGIN;") or not text.endswith("ROLLBACK;"):
-        raise ValueError("Rollback fixture boundaries required")
-    connection.run("SAVEPOINT rollback_fixture")
-    try:
-        connection.run(text[len("BEGIN;"):-len("ROLLBACK;")])
-        connection.run("SET CONSTRAINTS ALL IMMEDIATE")
-    except Exception:
-        connection.run("ROLLBACK TO SAVEPOINT rollback_fixture")
-        connection.run("RESET ROLE")
-        connection.run("RELEASE SAVEPOINT rollback_fixture")
-        raise
-    connection.run("ROLLBACK TO SAVEPOINT rollback_fixture")
-    connection.run("RESET ROLE")
-    connection.run("RELEASE SAVEPOINT rollback_fixture")
+from migration_runtime import apply_phase6,open_connection,run_rollback_fixture
 
 
 SCHEMA_FILES = (
@@ -143,6 +123,7 @@ SCHEMA_FILES = (
     "108_deployment_run_superseded_status.sql",
     "109_no_mutation_adoption_completion.sql",
     "110_control_plane_service_access.sql",
+    "111_nexus_shipping_provider_enforcement.sql",
 )
 CONFIRMED_BASELINE_SCHEMAS = (
     '015_frontend_context.sql',
@@ -220,85 +201,16 @@ TEST_FILES = (
     "finance_supplier_codes_test.sql",
     "installation_profiles_test.sql",
     "control_plane_service_access_test.sql",
+    "nexus_shipping_provider_enforcement_test.sql",
 )
 SQL_FILES = SCHEMA_FILES + SEED_FILES + TEST_FILES
-PHASE6_SOURCE_SHA256 = "6a6d9c5030bd7c63070a91876b9114b0d8d36553cddf8c15bc103589084a212d"
-PHASE6_ARTIFACTS = (
-    ("catalog", "5f71a6bc3b340d057cdda6dae45ec639d9ab28ff06fbfbcb95201593f1d7a2a2"),
-    ("customers", "2a6c2d3666f653a544b6fa8fb68389b8bdcc3dd99b0a2c502f2cbcfdb8a1dac0"),
-    ("operations", "dce9404d080bfd4fa4d1bfef4bf158614ee7fff80c07ad4058c1c20e35f32ccb"),
-    ("storefront", "dfbbf3b5f11773dd24c3853569f8d6b6ad064defc7707db2d9f3a804097a239e"),
-)
-PHASE6_SAFE_FAILURES = {
-    "Customer not found", "Driver not found", "Inventory not found", "Node not found",
-    "Driver unavailable", "Insufficient inventory", "Invalid node transition",
-    "Invalid order transition", "Invalid preparation state", "Invalid route transition",
-    "Invalid stop state", "Items pending", "Order not confirmed", "Order not preparing",
-    "Order not route-ready", "Payment not ready", "Stock below reservations", "Stops pending",
-    "Order not found", "Preparation item not found", "Preparation not found",
-    "Product not found", "Reservation not found", "Route not found", "Stop not found",
-}
-
-
-def _apply_phase6(connection, event, correlation_id):
-    """Apply only the reviewed phase-6 artifacts identified by exact hashes."""
-    if (os.environ.get("ENVIRONMENT") != "dev" or os.environ.get("DB_NAME") != "mastererp"
-            or event.get("source_sha256") != PHASE6_SOURCE_SHA256):
-        raise ValueError("Phase 6 DEV guard rejected")
-    supplied = event.get("artifacts")
-    if not isinstance(supplied, dict) or set(supplied) != {name for name, _ in PHASE6_ARTIFACTS}:
-        raise ValueError("Exact phase 6 artifact set required")
-    applied = []
-    for name, expected_hash in PHASE6_ARTIFACTS:
-        try:
-            body = base64.b64decode(supplied[name], validate=True)
-            if len(body) > 150_000 or hashlib.sha256(body).hexdigest() != expected_hash:
-                raise ValueError("Phase 6 artifact rejected: " + name)
-            sql = body.decode("utf-8")
-            sql = "\n".join(line for line in sql.splitlines() if not line.startswith("\\set"))
-            upper = sql.upper()
-            if any(token in upper for token in ("INSERT INTO", "UPDATE ", "DELETE FROM", "TRUNCATE ", "DROP ")):
-                raise ValueError("Direct DML/DDL rejected: " + name)
-            connection.run(sql)
-            applied.append({"name": name, "sha256": expected_hash})
-        except Exception as error:
-            try:
-                connection.run("ROLLBACK")
-            except Exception:
-                pass
-            details = error.args[0] if error.args and isinstance(error.args[0], dict) else {}
-            reason = details.get("M", "unknown")
-            if reason not in PHASE6_SAFE_FAILURES:
-                reason = "unknown"
-            constraint = str(details.get("n", "unknown"))
-            if not re.fullmatch(r"[a-z0-9_]{1,100}", constraint):
-                constraint = "unknown"
-            raise RuntimeError("Phase 6 load failed; artifact=" + name + "; sqlstate="
-                               + details.get("C", "unknown") + "; reason=" + reason
-                               + "; constraint=" + constraint) from None
-    return {"status": "succeeded", "source_sha256": PHASE6_SOURCE_SHA256,
-            "artifacts": applied, "correlation_id": correlation_id}
-
-
-def _connection():
-    secret_arn = os.environ["DB_SECRET_ARN"]
-    secret = boto3.client("secretsmanager").get_secret_value(SecretId=secret_arn)
-    settings = json.loads(secret["SecretString"])
-    return pg8000.native.Connection(
-        user=settings["username"],
-        password=settings["password"],
-        host=os.environ["DB_HOST"],
-        port=int(settings.get("port", 5432)),
-        database=os.environ.get("DB_NAME", "mastererp"),
-        ssl_context=ssl.create_default_context(),
-    )
 
 
 def lambda_handler(event, context):
     """Apply the packaged database model only after an explicit invocation."""
     correlation_id = getattr(context, "aws_request_id", "unknown")
     sql_dir = Path(__file__).parent / "sql"
-    connection = _connection()
+    connection = open_connection()
     if event.get("action") == "sales_http_fixture":
         from sales_http_fixture import execute
         try:
@@ -308,7 +220,7 @@ def lambda_handler(event, context):
     if event.get("action") in ("inspect_sales_candidate", "validate_sales_candidate", "apply_sales_model", "concurrency_sales", "validate_sales_regressions"):
         from sales_validation import execute
         try:
-            return execute(connection, event, context, _connection)
+            return execute(connection, event, context, open_connection)
         finally:
             connection.close()
     if event.get("action") == "inspect_common_party_code":
@@ -337,7 +249,7 @@ def lambda_handler(event, context):
     if event.get("action") == "concurrency_common_party_code":
         from common_code_validation import concurrency
         try:
-            return concurrency(connection, context, _connection)
+            return concurrency(connection, context, open_connection)
         finally:
             connection.close()
 
@@ -375,7 +287,7 @@ def lambda_handler(event, context):
             connection.close()
     if event.get("action") == "apply_phase6":
         try:
-            return _apply_phase6(connection, event, correlation_id)
+            return apply_phase6(connection, event, correlation_id)
         finally:
             connection.close()
     if event.get("action") == "bootstrap_tumandaito_branches":
@@ -436,7 +348,7 @@ def lambda_handler(event, context):
         from administration_validation import validate, concurrency
         try:
             if event.get("mode") == "concurrency":
-                return concurrency(connection, context, _connection)
+                return concurrency(connection, context, open_connection)
             return validate(connection, event, context)
         finally:
             connection.close()
@@ -475,7 +387,7 @@ def lambda_handler(event, context):
                       "066_operations_order_cancellation_matrix.sql",
                       "068_finance_cancelled_payment_trace.sql",
                       "069_finance_cancelled_order_refunds.sql")
-    applied_schema = applied_schema + ("070_operations_directories_pagination.sql", "084_operations_orders_node_filter.sql", "085_finance_payment_reference_conflicts.sql", "086_operations_route_archive.sql", "087_transport_delivery_methods.sql", "088_storefront_pickup.sql", "089_delivery_methods_public_query.sql", "090_delivery_methods_publication_source.sql", "091_checkout_payment_reference_uniqueness.sql", "092_storefront_delivery_quotes.sql", "093_delivery_quote_distance_requirements.sql", "094_nodes_crud_delivery_method_archive.sql", "095_delivery_method_archive_guard.sql", "096_node_archive_guard.sql", "097_archived_node_delete.sql", "098_node_restore.sql", "099_node_archive_default_filter.sql", "100_delivery_method_restore.sql")
+    applied_schema += ("070_operations_directories_pagination.sql", "084_operations_orders_node_filter.sql", "085_finance_payment_reference_conflicts.sql", "086_operations_route_archive.sql", "087_transport_delivery_methods.sql", "088_storefront_pickup.sql", "089_delivery_methods_public_query.sql", "090_delivery_methods_publication_source.sql", "091_checkout_payment_reference_uniqueness.sql", "092_storefront_delivery_quotes.sql", "093_delivery_quote_distance_requirements.sql", "094_nodes_crud_delivery_method_archive.sql", "095_delivery_method_archive_guard.sql", "096_node_archive_guard.sql", "097_archived_node_delete.sql", "098_node_restore.sql", "099_node_archive_default_filter.sql", "100_delivery_method_restore.sql", "111_nexus_shipping_provider_enforcement.sql")
     operations = event.get("action") in ("apply_operations_model", "validate_operations_candidate")
     catalog = event.get("action") in ("apply_catalog_model", "validate_catalog_candidate")
     installation = event.get("action") in ("apply_installation_model", "validate_installation_candidate")
@@ -484,7 +396,7 @@ def lambda_handler(event, context):
     selected_schema = installation_schema if installation else ("071_catalog_product_relations.sql","072_catalog_pagination.sql","073_catalog_inventory_product_visibility.sql","074_storefront_nodes_variants.sql","075_canonical_exchange_rates.sql","076_company_fiscal_frontend_context.sql","077_company_fiscal_profile.sql","079_inventory_product_category.sql","080_inventory_product_preferred_supplier.sql","081_storefront_zero_inventory_visibility.sql","082_catalog_product_preferred_supplier_listing.sql","083_storefront_customer_identity_reclaim.sql") if catalog else applied_schema[1:] if operations else applied_schema[:1]
     selected_tests = (("catalog_products_test.sql","catalog_brands_suppliers_test.sql","catalog_product_relations_test.sql","catalog_pagination_test.sql","catalog_inventory_product_visibility_test.sql","storefront_customer_identity_test.sql","storefront_customer_reclaim_test.sql","canonical_exchange_rates_test.sql","frontend_context_test.sql","company_fiscal_profile_test.sql") if catalog else ("operations_orders_test.sql", "operations_fulfillment_ecommerce_test.sql",
                        "storefront_store_payment_methods_test.sql", "operations_order_returns_test.sql",
-                       "finance_payment_reference_conflicts_test.sql", "checkout_payment_reference_uniqueness_test.sql", "storefront_delivery_quotes_test.sql", "operations_route_archive_test.sql", "storefront_pickup_test.sql", "delivery_method_restore_test.sql") if operations else ("installation_profiles_test.sql", "control_plane_service_access_test.sql") if installation else
+                       "finance_payment_reference_conflicts_test.sql", "checkout_payment_reference_uniqueness_test.sql", "storefront_delivery_quotes_test.sql", "operations_route_archive_test.sql", "storefront_pickup_test.sql", "delivery_method_restore_test.sql", "nexus_shipping_provider_enforcement_test.sql") if operations else ("installation_profiles_test.sql", "control_plane_service_access_test.sql") if installation else
         ("operations_preparation_flow_test.sql", "operations_orders_test.sql", "operations_fulfillment_ecommerce_test.sql", "storefront_store_payment_methods_test.sql", "storefront_customer_payment_methods_test.sql", "customer_legacy_contact_test.sql", "customer_administration_test.sql", "common_party_code_test.sql", "administration_parties_test.sql", "party_details_test.sql", "catalog_brands_suppliers_test.sql"))
     if original_presentation:
         selected_schema = ("105_storefront_original_presentation.sql",)

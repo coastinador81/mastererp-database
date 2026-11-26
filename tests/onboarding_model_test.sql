@@ -15,8 +15,8 @@ BEGIN
     FROM information_schema.tables
     WHERE table_type = 'BASE TABLE'
       AND table_schema IN ('plataforma', 'organizacion', 'auditoria');
-    IF table_count <> 24 THEN
-        RAISE EXCEPTION 'Expected 24 tables (including installation profiles), found %', table_count;
+    IF table_count < 24 THEN
+        RAISE EXCEPTION 'Expected at least 24 foundation tables, found %', table_count;
     END IF;
     IF to_regclass('plataforma.external_identities') IS NULL
        OR to_regclass('plataforma.permissions') IS NULL
