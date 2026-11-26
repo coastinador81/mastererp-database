@@ -47,7 +47,7 @@ OPERATIONS_PATHS={
 
 def batch_for_paths(requested,paths):
     batch=requested or 'customer'
-    if any(p in ('schema/114_finance_purchase_suggestions.sql','schema/115_finance_purchase_suggestion_commands.sql','tests/finance_purchase_suggestions_test.sql') for p in paths):return 'purchase_suggestions'
+    if any(p in ('schema/120_finance_chief_purchase_suggestions.sql','tests/finance_chief_purchase_suggestions_test.sql','schema/114_finance_purchase_suggestions.sql','schema/115_finance_purchase_suggestion_commands.sql','tests/finance_purchase_suggestions_test.sql') for p in paths):return 'purchase_suggestions'
     if any(p in ('schema/105_storefront_original_presentation.sql','tests/storefront_original_presentation_test.sql') for p in paths):return 'original_presentation'
     if any(p in ('schema/102_installation_resource_sets.sql','schema/103_installation_plan_guards.sql',
                  'schema/104_installation_control_access.sql','schema/106_installation_deployment_runs.sql',

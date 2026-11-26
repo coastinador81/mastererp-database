@@ -3,6 +3,9 @@ from unittest.mock import patch
 from types import SimpleNamespace
 from database_apply_required import batch_for_paths,required
 class ClassifierTests(unittest.TestCase):
+    def test_chief_purchase_candidate_is_isolated(self):
+        for path in ('schema/120_finance_chief_purchase_suggestions.sql','tests/finance_chief_purchase_suggestions_test.sql'):
+            self.assertEqual(batch_for_paths('customer',[path]),'purchase_suggestions')
     def test_installation_control_has_its_own_reviewed_batch(self):
         for path in ('schema/102_installation_resource_sets.sql','schema/103_installation_plan_guards.sql',
                      'schema/104_installation_control_access.sql','schema/106_installation_deployment_runs.sql',

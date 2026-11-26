@@ -132,6 +132,7 @@ SCHEMA_FILES = (
     "117_supplier_first_visit.sql",
     "118_nexus_provider_onboarding_completion.sql",
     "119_purchase_order_origin.sql",
+    "120_finance_chief_purchase_suggestions.sql",
 )
 CONFIRMED_BASELINE_SCHEMAS = (
     '015_frontend_context.sql',
@@ -208,6 +209,7 @@ TEST_FILES = (
     "company_fiscal_profile_test.sql",
     "finance_supplier_codes_test.sql",
     "finance_purchase_suggestions_test.sql",
+    "finance_chief_purchase_suggestions_test.sql",
     "installation_profiles_test.sql",
     "control_plane_service_access_test.sql",
     "nexus_shipping_provider_enforcement_test.sql",
@@ -421,8 +423,8 @@ def lambda_handler(event, context):
         selected_schema = ("078_finance_supplier_codes.sql", "112_finance_suppliers_tenant_catalog.sql", "116_supplier_visit_frequency.sql", "117_supplier_first_visit.sql")
         selected_tests = ("finance_supplier_codes_test.sql",)
     if event.get("action") in ("apply_purchase_suggestions_model", "validate_purchase_suggestions_candidate"):
-        selected_schema = ("114_finance_purchase_suggestions.sql", "115_finance_purchase_suggestion_commands.sql", "119_purchase_order_origin.sql")
-        selected_tests = ("finance_purchase_suggestions_test.sql",)
+        selected_schema = ("120_finance_chief_purchase_suggestions.sql",)
+        selected_tests = ("finance_purchase_suggestions_test.sql", "finance_chief_purchase_suggestions_test.sql")
     if connection.run("SELECT to_regclass('administracion.perfiles_tercero') IS NOT NULL AND to_regclass('catalogo.proveedores_catalogo') IS NOT NULL AND EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='ventas_digitales' AND p.proname='checkout_crear') AND to_regprocedure('administracion.party_write_v2(uuid,text,text,uuid,text,text,bigint,text,jsonb,bigint,bigint)') IS NOT NULL AND NOT has_table_privilege('mastererp_app','catalogo.terceros','UPDATE')")[0][0] is not True:
         connection.close()
         raise RuntimeError("Compatible 001-040 baseline required; no automatic bootstrap")
