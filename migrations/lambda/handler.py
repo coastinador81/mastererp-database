@@ -217,6 +217,12 @@ def lambda_handler(event, context):
     correlation_id = getattr(context, "aws_request_id", "unknown")
     sql_dir = Path(__file__).parent / "sql"
     connection = open_connection()
+    if event.get("action") == "purchase_suggestion_fixture":
+        from purchase_suggestion_validation import execute
+        try:
+            return execute(connection, event, context)
+        finally:
+            connection.close()
     if event.get("action") == "sales_http_fixture":
         from sales_http_fixture import execute
         try:
