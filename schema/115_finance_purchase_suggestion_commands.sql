@@ -74,7 +74,7 @@ BEGIN
   request_key:='suggestion.'||p_id::text||'.request'; order_key:='suggestion.'||p_id::text||'.order';
   -- Acquire nested-command advisory locks before the company lock, like purchase_write.
   FOR lock_key IN SELECT encode(sha256(convert_to(jsonb_build_array(actor,tenant,p_company,op,k)::text,'UTF8')),'hex')
-   FROM (VALUES('administration.purchase.solicitud_compra.create',request_key),('administration.purchase.orden_compra.create',order_key)) v(op,k) ORDER BY 1 LOOP
+   FROM (VALUES('administracion.documento.solicitud_compra.crear',request_key),('administracion.documento.orden_compra.crear',order_key)) v(op,k) ORDER BY 1 LOOP
    PERFORM pg_advisory_xact_lock(hashtextextended(lock_key,0));
   END LOOP;
  END IF;
@@ -152,9 +152,9 @@ BEGIN
     'cambio_fuente',CASE WHEN currency=base_currency THEN 'same-currency' ELSE p_payload->>'cambio_fuente' END,
     'lineas',jsonb_agg(jsonb_build_object('descripcion',p.nombre,'cantidad',d.cantidad_final::text,'precio_unitario',d.costo_unitario::text) ORDER BY d.posicion)) INTO document
     FROM administracion.detalles_sugerencia_compra d JOIN catalogo.productos p ON (p.tenant_id,p.id)=(d.tenant_id,d.producto_id) WHERE d.sugerencia_id=target.id;
-   PERFORM set_config('app.current_operation','administration.purchase.solicitud_compra.create',true);
+   PERFORM set_config('app.current_operation','administracion.documento.solicitud_compra.crear',true);
    request_result:=administracion.purchase_write(p_company,'solicitud_compra',NULL,NULL,request_key,document);
-   PERFORM set_config('app.current_operation','administration.purchase.orden_compra.create',true);
+   PERFORM set_config('app.current_operation','administracion.documento.orden_compra.crear',true);
    order_result:=administracion.purchase_write(p_company,'orden_compra',NULL,NULL,order_key,document||jsonb_build_object('origen_id',request_result->>'id'));
    PERFORM set_config('app.current_operation',operation,true);
    -- Preserve canonical product IDs and the node on both existing document types.
