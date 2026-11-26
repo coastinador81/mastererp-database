@@ -80,7 +80,7 @@ DO $$ DECLARE a jsonb; again jsonb; id uuid:=current_setting('qa.suggestion_id')
  a:=administracion.sugerencia_compra_comando('00011403-0000-0000-0000-000000000001','approve',id,1,'qa-approve-114','{}');
  again:=administracion.sugerencia_compra_comando('00011403-0000-0000-0000-000000000001','approve',id,1,'qa-approve-114','{}');
  IF a->>'orderId' IS NULL OR a->>'requestId' IS NULL OR a->>'orderId' IS DISTINCT FROM again->>'orderId' THEN RAISE EXCEPTION 'Order replay mismatch'; END IF;
- IF (SELECT count(*) FROM administracion.documentos WHERE id=(a->>'orderId')::uuid AND clase='orden_compra' AND total=30 AND sucursal_id='00011404-0000-0000-0000-000000000001')<>1 THEN RAISE EXCEPTION 'Canonical order not persisted'; END IF;
+ IF (SELECT count(*) FROM administracion.documentos doc WHERE doc.id=(a->>'orderId')::uuid AND clase='orden_compra' AND total=30 AND sucursal_id='00011404-0000-0000-0000-000000000001')<>1 THEN RAISE EXCEPTION 'Canonical order not persisted'; END IF;
  IF a->'lines'->0->>'operatorQuantity' IS DISTINCT FROM '2' THEN RAISE EXCEPTION 'Operator original overwritten'; END IF;
  PERFORM pg_temp.suggestion_reject(format('SELECT administracion.sugerencia_compra_comando(%L,''approve'',%L,1,''qa-other-114'',''{}'')','00011403-0000-0000-0000-000000000001',id),'40001');
  PERFORM set_config('app.current_tenant_id','00011402-0000-0000-0000-000000000099',true);
