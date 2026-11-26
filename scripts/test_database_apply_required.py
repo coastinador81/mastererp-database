@@ -24,6 +24,7 @@ class ClassifierTests(unittest.TestCase):
         self.assertEqual(batch_for_paths(None,['schema/100_delivery_method_restore.sql']),'operations')
         self.assertEqual(batch_for_paths(None,['schema/111_nexus_shipping_provider_enforcement.sql']),'operations')
         self.assertEqual(batch_for_paths(None,['schema/113_nexus_provider_onboarding.sql']),'operations')
+        self.assertEqual(batch_for_paths(None,['schema/118_nexus_provider_onboarding_completion.sql']),'operations')
         self.assertEqual(batch_for_paths(None,['tests/delivery_method_restore_test.sql']),'operations')
         self.assertEqual(batch_for_paths(None,['tests/nexus_shipping_provider_enforcement_test.sql']),'operations')
         self.assertEqual(batch_for_paths(None,['tests/nexus_provider_onboarding_test.sql']),'operations')

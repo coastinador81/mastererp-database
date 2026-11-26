@@ -10,4 +10,8 @@ onboarding por empresa con permiso, idempotencia, versión y auditoría. Solo co
 hash del `state` y referencias opacas; códigos OAuth, tokens, secretos y URLs permanecen
 fuera de PostgreSQL. El alta no activa Finance ni publica métodos en E-commerce.
 
+`schema/118_nexus_provider_onboarding_completion.sql` finaliza la conexión con versión,
+capacidades mínimas y auditoría, y deduplica eventos firmados del proveedor. No persiste
+códigos OAuth, access tokens, claves ni cuerpos completos de webhooks.
+
 Correspondencia: `frontend/modules/0-uonify/0.3-nexus`, `backend/modules/0-uonify/0.3-nexus`, `modules/0-uonify/0.3-nexus` (Infrastructure).
