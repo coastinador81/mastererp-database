@@ -124,6 +124,7 @@ SCHEMA_FILES = (
     "109_no_mutation_adoption_completion.sql",
     "110_control_plane_service_access.sql",
     "111_nexus_shipping_provider_enforcement.sql",
+    "112_finance_suppliers_tenant_catalog.sql",
 )
 CONFIRMED_BASELINE_SCHEMAS = (
     '015_frontend_context.sql',
@@ -402,7 +403,7 @@ def lambda_handler(event, context):
         selected_schema = ("105_storefront_original_presentation.sql",)
         selected_tests = ("storefront_original_presentation_test.sql",)
     if event.get("action") in ("apply_supplier_model", "validate_supplier_candidate"):
-        selected_schema = ("078_finance_supplier_codes.sql",)
+        selected_schema = ("078_finance_supplier_codes.sql", "112_finance_suppliers_tenant_catalog.sql")
         selected_tests = ("finance_supplier_codes_test.sql",)
     if connection.run("SELECT to_regclass('administracion.perfiles_tercero') IS NOT NULL AND to_regclass('catalogo.proveedores_catalogo') IS NOT NULL AND EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='ventas_digitales' AND p.proname='checkout_crear') AND to_regprocedure('administracion.party_write_v2(uuid,text,text,uuid,text,text,bigint,text,jsonb,bigint,bigint)') IS NOT NULL AND NOT has_table_privilege('mastererp_app','catalogo.terceros','UPDATE')")[0][0] is not True:
         connection.close()

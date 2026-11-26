@@ -13,6 +13,9 @@ Atributos se incorpora en `022_catalog_attributes.sql`; define tipos, opciones y
 alcance por categoría, con prueba en `tests/catalog_attributes_test.sql`.
 Marcas y Proveedores se incorporan en `023_catalog_brands.sql` y
 `024_catalog_suppliers.sql`; reutilizan Productos y Terceros canónicos.
+`112_finance_suppliers_tenant_catalog.sql` hace que Finanzas liste el mismo
+maestro de proveedores del tenant que Ecommerce. El perfil por empresa conserva
+solo el vínculo y las condiciones comerciales; no duplica la ficha canónica.
 `028_catalog_migration_lookup.sql` añade resolución autorizada y acotada de la
 referencia externa de Producto para loaders e integraciones; no concede DML.
 `029_administration_migration_lookup.sql` resuelve el Cliente canónico por
