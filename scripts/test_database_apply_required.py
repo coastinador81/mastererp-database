@@ -23,8 +23,10 @@ class ClassifierTests(unittest.TestCase):
         self.assertEqual(batch_for_paths(None,['schema/099_node_archive_default_filter.sql']),'operations')
         self.assertEqual(batch_for_paths(None,['schema/100_delivery_method_restore.sql']),'operations')
         self.assertEqual(batch_for_paths(None,['schema/111_nexus_shipping_provider_enforcement.sql']),'operations')
+        self.assertEqual(batch_for_paths(None,['schema/113_nexus_provider_onboarding.sql']),'operations')
         self.assertEqual(batch_for_paths(None,['tests/delivery_method_restore_test.sql']),'operations')
         self.assertEqual(batch_for_paths(None,['tests/nexus_shipping_provider_enforcement_test.sql']),'operations')
+        self.assertEqual(batch_for_paths(None,['tests/nexus_provider_onboarding_test.sql']),'operations')
         self.assertEqual(batch_for_paths(None,['tests/storefront_delivery_quotes_test.sql']),'operations')
     def test_catalog_relations_use_catalog_batch(self):
         self.assertEqual(batch_for_paths(None,['schema/071_catalog_product_relations.sql']),'catalog')

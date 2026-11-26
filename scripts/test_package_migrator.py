@@ -23,5 +23,14 @@ class PackageMigratorTest(unittest.TestCase):
             with zipfile.ZipFile(destination) as archive:
                 self.assertIn("uonify_access.py", archive.namelist())
 
+    def test_nexus_provider_onboarding_is_packaged(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder); destination = root / "function.zip"; dependencies = root / "deps"
+            dependencies.mkdir(); package(destination, dependencies)
+            with zipfile.ZipFile(destination) as archive:
+                names = archive.namelist()
+                self.assertIn("sql/113_nexus_provider_onboarding.sql", names)
+                self.assertIn("sql/nexus_provider_onboarding_test.sql", names)
+
 
 if __name__ == "__main__": unittest.main()
