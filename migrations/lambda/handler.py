@@ -128,6 +128,8 @@ SCHEMA_FILES = (
     "113_nexus_provider_onboarding.sql",
     "114_finance_purchase_suggestions.sql",
     "115_finance_purchase_suggestion_commands.sql",
+    "116_supplier_visit_frequency.sql",
+    "117_supplier_first_visit.sql",
 )
 CONFIRMED_BASELINE_SCHEMAS = (
     '015_frontend_context.sql',
@@ -414,7 +416,7 @@ def lambda_handler(event, context):
         selected_schema = ("105_storefront_original_presentation.sql",)
         selected_tests = ("storefront_original_presentation_test.sql",)
     if event.get("action") in ("apply_supplier_model", "validate_supplier_candidate"):
-        selected_schema = ("078_finance_supplier_codes.sql", "112_finance_suppliers_tenant_catalog.sql")
+        selected_schema = ("078_finance_supplier_codes.sql", "112_finance_suppliers_tenant_catalog.sql", "116_supplier_visit_frequency.sql", "117_supplier_first_visit.sql")
         selected_tests = ("finance_supplier_codes_test.sql",)
     if event.get("action") in ("apply_purchase_suggestions_model", "validate_purchase_suggestions_candidate"):
         selected_schema = ("114_finance_purchase_suggestions.sql", "115_finance_purchase_suggestion_commands.sql")
