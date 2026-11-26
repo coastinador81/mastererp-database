@@ -16,6 +16,15 @@ class PackageMigratorTest(unittest.TestCase):
             with zipfile.ZipFile(destination) as archive:
                 self.assertIn("phase6_validation.py", archive.namelist())
 
+    def test_purchase_suggestions_sql_is_packaged(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder); destination = root / "function.zip"; dependencies = root / "deps"
+            dependencies.mkdir(); package(destination, dependencies)
+            with zipfile.ZipFile(destination) as archive:
+                self.assertIn("sql/114_finance_purchase_suggestions.sql", archive.namelist())
+                self.assertIn("sql/115_finance_purchase_suggestion_commands.sql", archive.namelist())
+                self.assertIn("sql/finance_purchase_suggestions_test.sql", archive.namelist())
+
     def test_uonify_access_is_packaged(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder); destination = root / "function.zip"; dependencies = root / "deps"

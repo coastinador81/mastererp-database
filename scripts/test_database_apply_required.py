@@ -40,6 +40,11 @@ class ClassifierTests(unittest.TestCase):
         self.assertEqual(batch_for_paths(None,['schema/101_effective_module_catalog.sql']),'catalog')
         self.assertEqual(batch_for_paths(None,['tests/frontend_context_test.sql']),'catalog')
         self.assertEqual(batch_for_paths(None,['tests/company_fiscal_profile_test.sql']),'catalog')
+    def test_purchase_suggestions_have_an_isolated_batch(self):
+        for path in ('schema/114_finance_purchase_suggestions.sql','schema/115_finance_purchase_suggestion_commands.sql','tests/finance_purchase_suggestions_test.sql'):
+            self.assertEqual(batch_for_paths(None,[path]),'purchase_suggestions')
+        self.assertEqual(batch_for_paths('purchase_suggestions',[]),'purchase_suggestions')
+        self.assertEqual(batch_for_paths(None,['modules/2.2-finance/README.md']),'customer')
     def test_explicit_dispatch(self):self.assertTrue(required('workflow_dispatch','','a'*40))
     def test_initial_push_fails_safe(self):self.assertTrue(required('push','0'*40,'a'*40))
     def test_code_only_skips_application(self):
