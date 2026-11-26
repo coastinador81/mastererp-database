@@ -1,9 +1,10 @@
 # Sugerencias de compras
 
 Propietario: Finanzas → Administración → Gestión de compras.
-Estado: candidato local sin aplicar en RDS, sin commit ni despliegue. Los cambios
-114/115 no han sido publicados por esta entrega; se debe contrastar su numeración
-con dev remoto y el registro de DEV antes de publicar. No modificar SQL aplicado.
+Estado DEV: 114/115 aplicadas y reaplicadas mediante el migrador oficial;
+API y frontend desplegados. Validación SQL, HTTP concurrente y navegador real
+completada el 27-11-2026. No se aplicó SQL a QA/PROD ni se conciliaron datos.
+El número 113 pertenece a Nexus y se conservó sin reaplicarlo en este lote.
 
 ## Modelo
 
@@ -62,7 +63,7 @@ El frontend solicita esos metadatos si la moneda difiere de la base y bloquea
 la aprobación si faltan; no se cargan tasas de ejemplo. Se conserva también el requisito de perfil del
 proveedor en la empresa que exige el comando actual, sin crearlo automáticamente.
 
-## API y publicación futura
+## API y publicación
 
 La Lambda a reutilizar es mastererp-dev-adm-compras. Se preparan:
 GET/POST /v1/administration/compras/sugerencias;
@@ -81,10 +82,10 @@ por separado: el ROLLBACK de pruebas no revierte un DDL ya confirmado.
 
 SQL de prueba preparado con fixtures identificadas, SET ROLE mastererp_app,
 comprobación del rol efectivo y ROLLBACK: idempotencia, cantidades originales,
-aprobación a documentos canónicos, versión obsoleta y tenant ajeno. No se ha
-ejecutado en PostgreSQL: faltan preflight en AWS DEV, concurrencia en sesiones
-independientes y regresiones SQL/HTTP antes de aplicar. Tests de adaptador y
-paquete son pruebas locales con dobles, no evidencia RDS.
+aprobación a documentos canónicos, versión obsoleta y tenant ajeno. Ejecutadas realmente en RDS DEV mediante el migrador oficial, antes y después
+de aplicar. La concurrencia se comprobó por solicitudes HTTP simultáneas, cada
+una con su transacción de aplicación. Los tests del adaptador siguen siendo
+pruebas con dobles y no sustituyen esa evidencia.
 
 Antes de aplicar: verificar respaldo conforme al procedimiento vigente, hashes
 del paquete, baseline y change sets. Fallos de preflight revierten candidato y
@@ -92,3 +93,39 @@ fixtures; fallos de aprobación revierten la transacción completa. Después de 
 aplicación confirmada, corregir hacia adelante y deshabilitar nuevas rutas si
 fuera necesario; no eliminar tablas con datos ni ampliar privilegios para pasar
 pruebas. Conservar el artefacto anterior de Compras para rollback de código.
+
+## Evidencia de cierre DEV (27-11-2026)
+
+- Preflight con rollback: [45907246565](https://github.com/eticayservicios/mastererp-database/actions/runs/45907246565).
+- Aplicación/reaplicación exclusiva 114/115 y pruebas: [45907361165](https://github.com/eticayservicios/mastererp-database/actions/runs/45907361165), succeeded/passed.
+- HTTP real: sin token 401; tenant ajeno 403; listado y detalle 200; creación 201,
+  repetición idempotente 200, mismo contenido concurrente crea una sola sugerencia;
+  distinto contenido 409; actualización concurrente produce un 200 y un 409;
+  aprobación concurrente devuelve la misma orden; versión obsoleta 409;
+  cancelación lógica 200. La orden se leyó por la API canónica de Compras.
+- Navegador local y hosting DEV: nodo/proveedor/productos reales del tenant QA,
+  guardado, aprobación y recarga de ficha persistida; viewport móvil sin desbordamiento.
+- Fixtures: tenant qa-suggestions-http-202611260001, aislado de Tumandaito,
+  quedó suspendido tras validar. Se conservan 8 sugerencias, 10 documentos y
+  auditoría de prueba para trazabilidad; no se alteraron registros de clientes.
+  Acceder al tenant suspendido devuelve 403.
+- Regresión: siete health de Administración respondieron 200. Tesorería devuelve
+  401 incluso con el token QA; no se modificó su función, ruta ni integración.
+  Es un problema ajeno pendiente, no un resultado aprobado.
+
+El primer preflight falló por un nombre incorrecto de operación y el segundo
+por una referencia ambigua del test; ambos revirtieron sin commits de esquema.
+El primer paquete funcional omitía metadatos de scramp y producía HTTP 500;
+se corrigió reutilizando el driver completo de una Lambda vigente y añadiendo
+una comprobación de metadatos al empaquetador. No se ampliaron permisos.
+
+La recepción automática desde Inventario no está implementada: el modelo
+conserva sus campos, pero no fabrica propuestas del sistema desde el navegador.
+El aprobador necesita administration.purchases.approve además de read/write;
+no se amplían automáticamente los permisos de los usuarios de Tumandaito.
+
+La acción auxiliar purchase_suggestion_fixture está limitada al migrador DEV,
+un run QA explícito y una identidad sintética existente. prepare/inspect/archive
+no aceptan SQL arbitrario, no son rutas HTTP y no cambian pertenencias de clientes.
+Para repetir la validación usar otro run QA identificado; no reactivar la fixture
+archivada como si fuera un espacio de negocio.
