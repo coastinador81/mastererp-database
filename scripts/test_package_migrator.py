@@ -39,6 +39,7 @@ class PackageMigratorTest(unittest.TestCase):
             with zipfile.ZipFile(destination) as archive:
                 names = archive.namelist()
                 self.assertIn("sql/113_nexus_provider_onboarding.sql", names)
+                self.assertIn("sql/118_nexus_provider_onboarding_completion.sql", names)
                 self.assertIn("sql/nexus_provider_onboarding_test.sql", names)
 
 

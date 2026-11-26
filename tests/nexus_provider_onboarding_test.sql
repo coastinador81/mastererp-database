@@ -2,10 +2,15 @@ BEGIN;
 DO $$ BEGIN
  IF to_regprocedure('integraciones.proveedor_onboarding_iniciar(uuid,text,text,text,timestamptz,character varying)') IS NULL
  OR to_regprocedure('integraciones.proveedor_onboarding_empresa(uuid)') IS NULL
- OR to_regprocedure('integraciones.proveedor_onboarding_accion(uuid,uuid,bigint,text)') IS NULL THEN
+ OR to_regprocedure('integraciones.proveedor_onboarding_accion(uuid,uuid,bigint,text)') IS NULL
+ OR to_regprocedure('integraciones.proveedor_onboarding_resolver(uuid,text)') IS NULL
+ OR to_regprocedure('integraciones.proveedor_onboarding_completar(uuid,text,text,boolean,boolean,boolean,integer)') IS NULL
+ OR to_regprocedure('integraciones.proveedor_onboarding_evento(text,text,text,timestamp with time zone,boolean,boolean,boolean,integer)') IS NULL THEN
   RAISE EXCEPTION 'Missing NEXUS provider onboarding contract';END IF;
  IF has_table_privilege('mastererp_app','integraciones.proveedor_onboardings','SELECT,INSERT,UPDATE,DELETE') THEN
   RAISE EXCEPTION 'Direct provider onboarding table access leaked';END IF;
+ IF has_table_privilege('mastererp_app','integraciones.proveedor_eventos_recibidos','SELECT,INSERT,UPDATE,DELETE') THEN
+  RAISE EXCEPTION 'Direct provider event table access leaked';END IF;
 END $$;
 
 INSERT INTO plataforma.users(id,email,display_name,status,identity_provider)
@@ -45,5 +50,28 @@ DO $$ DECLARE first jsonb;replayed jsonb;action jsonb;company jsonb;BEGIN
  action:=integraciones.proveedor_onboarding_accion('00011200-0000-4000-8000-000000000003',
   (first->>'attempt_id')::uuid,1,'acct_portugal_fixture');
  IF (action->>'version')::bigint<>2 THEN RAISE EXCEPTION 'Action replay was not idempotent';END IF;
+END $$;
+DO $$ DECLARE resolved jsonb;completed jsonb;event_result jsonb;BEGIN
+ PERFORM set_config('app.current_operation','integrations.provider_onboarding.complete',true);
+ resolved:=integraciones.proveedor_onboarding_resolver('00011200-0000-4000-8000-000000000003',repeat('a',64));
+ IF resolved->>'setup_mode'<>'CREATE_NEW' OR resolved->>'provider_account_ref'<>'acct_portugal_fixture' THEN
+  RAISE EXCEPTION 'Onboarding state resolution failed';END IF;
+ completed:=integraciones.proveedor_onboarding_completar('00011200-0000-4000-8000-000000000003',
+  repeat('a',64),'acct_portugal_fixture',true,true,true,0);
+ IF completed->>'status'<>'CONNECTED' OR (completed->>'version')::bigint<>3 THEN
+  RAISE EXCEPTION 'Onboarding completion failed';END IF;
+ completed:=integraciones.proveedor_onboarding_completar('00011200-0000-4000-8000-000000000003',
+  repeat('a',64),'acct_portugal_fixture',true,true,true,0);
+ IF (completed->>'version')::bigint<>3 THEN RAISE EXCEPTION 'Completion replay was not idempotent';END IF;
+ PERFORM set_config('app.current_operation','integrations.provider_onboarding.webhook',true);
+ event_result:=integraciones.proveedor_onboarding_evento('acct_portugal_fixture','evt_nexus_fixture_0001',
+  'account.updated',transaction_timestamp(),true,true,true,0);
+ IF (event_result->>'duplicate_or_stale')::boolean THEN RAISE EXCEPTION 'New event was ignored';END IF;
+ event_result:=integraciones.proveedor_onboarding_evento('acct_portugal_fixture','evt_nexus_fixture_0001',
+  'account.updated',transaction_timestamp(),false,false,false,2);
+ IF (event_result->>'duplicate_or_stale')::boolean IS NOT TRUE THEN RAISE EXCEPTION 'Event replay was applied';END IF;
+ IF NOT EXISTS(SELECT 1 FROM integraciones.proveedor_onboardings
+  WHERE provider_account_ref='acct_portugal_fixture' AND status='CONNECTED' AND charges_enabled) THEN
+  RAISE EXCEPTION 'Duplicate webhook changed provider state';END IF;
 END $$;
 ROLLBACK;

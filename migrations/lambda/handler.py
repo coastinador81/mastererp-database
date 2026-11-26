@@ -130,6 +130,7 @@ SCHEMA_FILES = (
     "115_finance_purchase_suggestion_commands.sql",
     "116_supplier_visit_frequency.sql",
     "117_supplier_first_visit.sql",
+    "118_nexus_provider_onboarding_completion.sql",
 )
 CONFIRMED_BASELINE_SCHEMAS = (
     '015_frontend_context.sql',
@@ -401,7 +402,7 @@ def lambda_handler(event, context):
                       "066_operations_order_cancellation_matrix.sql",
                       "068_finance_cancelled_payment_trace.sql",
                       "069_finance_cancelled_order_refunds.sql")
-    applied_schema += ("070_operations_directories_pagination.sql", "084_operations_orders_node_filter.sql", "085_finance_payment_reference_conflicts.sql", "086_operations_route_archive.sql", "087_transport_delivery_methods.sql", "088_storefront_pickup.sql", "089_delivery_methods_public_query.sql", "090_delivery_methods_publication_source.sql", "091_checkout_payment_reference_uniqueness.sql", "092_storefront_delivery_quotes.sql", "093_delivery_quote_distance_requirements.sql", "094_nodes_crud_delivery_method_archive.sql", "095_delivery_method_archive_guard.sql", "096_node_archive_guard.sql", "097_archived_node_delete.sql", "098_node_restore.sql", "099_node_archive_default_filter.sql", "100_delivery_method_restore.sql", "111_nexus_shipping_provider_enforcement.sql", "113_nexus_provider_onboarding.sql")
+    applied_schema += ("070_operations_directories_pagination.sql", "084_operations_orders_node_filter.sql", "085_finance_payment_reference_conflicts.sql", "086_operations_route_archive.sql", "087_transport_delivery_methods.sql", "088_storefront_pickup.sql", "089_delivery_methods_public_query.sql", "090_delivery_methods_publication_source.sql", "091_checkout_payment_reference_uniqueness.sql", "092_storefront_delivery_quotes.sql", "093_delivery_quote_distance_requirements.sql", "094_nodes_crud_delivery_method_archive.sql", "095_delivery_method_archive_guard.sql", "096_node_archive_guard.sql", "097_archived_node_delete.sql", "098_node_restore.sql", "099_node_archive_default_filter.sql", "100_delivery_method_restore.sql", "111_nexus_shipping_provider_enforcement.sql", "113_nexus_provider_onboarding.sql", "118_nexus_provider_onboarding_completion.sql")
     operations = event.get("action") in ("apply_operations_model", "validate_operations_candidate")
     catalog = event.get("action") in ("apply_catalog_model", "validate_catalog_candidate")
     installation = event.get("action") in ("apply_installation_model", "validate_installation_candidate")
