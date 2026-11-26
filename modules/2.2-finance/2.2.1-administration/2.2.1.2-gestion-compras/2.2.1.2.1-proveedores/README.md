@@ -7,7 +7,7 @@ Estado: primera capacidad de terceros implementada en DEV; ver evidencia y lími
 Propietario funcional: Finanzas → Administración; responsable nominal pendiente de asignación.
 Dependencias: contexto autorizado de tenant y contratos del padre; reglas y criterios de aceptación se definirán con el Product Owner al priorizar la tarea.
 
-Maestro de referencia: [Proveedores de Catálogo](../../../../2.3-ecommerce/2.3.4-catalog/2.3.4.5-suppliers/README.md). Esta dependencia documental no acredita que el maestro esté implementado; consumir su contrato cuando exista, sin copiar sus datos.
+Maestro compartido por tenant: `catalogo.terceros` + `catalogo.proveedores_catalogo`, administrado por Catálogo de Ecommerce. Finanzas lista el mismo conjunto de proveedores para el tenant y conserva en `administracion.perfiles_tercero` únicamente el vínculo y las condiciones comerciales de cada empresa. Los proveedores de Catálogo aparecen también en Finanzas; cuando se necesiten para compras de una empresa, se vinculan desde su ficha sin duplicar el tercero. Ver [Proveedores de Catálogo](../../../../2.3-ecommerce/2.3.4-catalog/2.3.4.5-suppliers/README.md).
 
 ## Cierre funcional de esta entrega
 
