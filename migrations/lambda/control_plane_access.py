@@ -33,6 +33,16 @@ def _contract(event):
     return operation, tenant_id, approval, principal_arn, actor_id, email
 
 
+def _grant_state(active, users, memberships, principals, grants):
+    if active:
+        return "active"
+    if grants and grants[0][0] == "REVOKED":
+        return "revoked"
+    if users or memberships or principals or grants:
+        return "partial"
+    return "absent"
+
+
 def manage(connection, event, context):
     from dev_validation import _dev_guard
     _dev_guard(context)
@@ -74,6 +84,7 @@ def manage(connection, event, context):
             raise ValueError("Existing tenant grant differs; preserved unchanged")
         active = bool(users and users[0][1] == "active" and memberships and memberships[0][2] == "active"
                       and principals and principals[0][1] == "ACTIVE" and grants and grants[0][0] == "ACTIVE")
+        state = _grant_state(active, users, memberships, principals, grants)
         if operation == "apply" and not active:
             connection.run("""INSERT INTO plataforma.users(id,email,display_name,status,identity_provider)
                 VALUES(:actor,CAST(:email AS citext),'Uonify control plane','active','service')
@@ -91,12 +102,14 @@ def manage(connection, event, context):
                 DO UPDATE SET status='ACTIVE',updated_at=transaction_timestamp()""",
                 principal=principal, tenant=tenant, capability=CAPABILITY)
             changed = True
+            state = "active"
         elif operation == "revoke" and active:
             connection.run("UPDATE plataforma.control_plane_tenant_grants SET status='REVOKED',updated_at=transaction_timestamp() WHERE principal_id=:principal AND tenant_id=:tenant AND capability=:capability",
                            principal=str(principals[0][0]), tenant=tenant, capability=CAPABILITY)
             connection.run("UPDATE plataforma.user_tenants SET status='inactive',updated_at=transaction_timestamp() WHERE tenant_id=:tenant AND user_id=:actor",
                            tenant=tenant, actor=actor)
             changed = True
+            state = "revoked"
         if changed:
             action = "control_plane.grant.provisioned" if operation == "apply" else "control_plane.grant.revoked"
             connection.run("""INSERT INTO auditoria.events(tenant_id,actor_user_id,module_code,entity_type,entity_id,action,correlation_id,metadata)
@@ -106,7 +119,7 @@ def manage(connection, event, context):
                 approval=approval, digest=hashlib.sha256(principal_arn.encode("utf-8")).hexdigest())
         connection.run("COMMIT" if changed else "ROLLBACK")
         return {"status": "succeeded", "operation": operation, "changed": changed,
-                "tenant_id": tenant, "capability": CAPABILITY, "grant": "active" if operation != "revoke" and active or operation == "apply" else "revoked",
+                "tenant_id": tenant, "capability": CAPABILITY, "grant": state,
                 "correlation_id": correlation}
     except Exception:
         connection.run("ROLLBACK")

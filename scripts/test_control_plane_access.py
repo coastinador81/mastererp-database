@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "migrations" / "lambda"))
-from control_plane_access import _contract, service_identity
+from control_plane_access import _contract, _grant_state, service_identity
 
 
 class ControlPlaneAccessContractTests(unittest.TestCase):
@@ -29,6 +29,12 @@ class ControlPlaneAccessContractTests(unittest.TestCase):
     def test_inspect_contract_is_read_only_and_needs_no_approval(self):
         contract = _contract({"operation": "inspect", "tenant_id": self.TENANT, "principal_arn": self.ARN})
         self.assertEqual(contract[0:2], ("inspect", self.TENANT))
+
+    def test_grant_states_do_not_conflate_absent_and_revoked(self):
+        self.assertEqual(_grant_state(False, [], [], [], []), "absent")
+        self.assertEqual(_grant_state(False, [(1,)], [], [], []), "partial")
+        self.assertEqual(_grant_state(False, [], [], [], [("REVOKED", "installation.control")]), "revoked")
+        self.assertEqual(_grant_state(True, [], [], [], []), "active")
 
 
 if __name__ == "__main__":
