@@ -70,8 +70,9 @@ DO $$ DECLARE resolved jsonb;completed jsonb;event_result jsonb;BEGIN
  event_result:=integraciones.proveedor_onboarding_evento('acct_portugal_fixture','evt_nexus_fixture_0001',
   'account.updated',transaction_timestamp(),false,false,false,2);
  IF (event_result->>'duplicate_or_stale')::boolean IS NOT TRUE THEN RAISE EXCEPTION 'Event replay was applied';END IF;
- IF NOT EXISTS(SELECT 1 FROM integraciones.proveedor_onboardings
-  WHERE provider_account_ref='acct_portugal_fixture' AND status='CONNECTED' AND charges_enabled) THEN
+ PERFORM set_config('app.current_operation','integrations.provider_onboarding.complete',true);
+ resolved:=integraciones.proveedor_onboarding_resolver('00011200-0000-4000-8000-000000000003',repeat('a',64));
+ IF resolved->>'status'<>'CONNECTED' OR (resolved->>'charges_enabled')::boolean IS NOT TRUE THEN
   RAISE EXCEPTION 'Duplicate webhook changed provider state';END IF;
 END $$;
 ROLLBACK;
