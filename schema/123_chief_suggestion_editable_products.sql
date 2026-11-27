@@ -66,7 +66,7 @@ BEGIN
 END $$;
 
 
-CREATE OR REPLACE FUNCTION administracion.sugerencia_compra_comando(
+CREATE OR REPLACE FUNCTION administracion.sugerencia_compra_comando_v120(
  p_company uuid,p_action text,p_id uuid,p_version bigint,p_key text,p_payload jsonb)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER
 SET search_path=pg_catalog,administracion,catalogo,operaciones,organizacion,plataforma,auditoria,pg_temp AS $$
@@ -253,6 +253,6 @@ BEGIN
  RETURN result;
 END $$;
 REVOKE ALL ON FUNCTION administracion.sugerencias_compra_leer(uuid,uuid,integer,uuid),
- administracion.sugerencia_compra_comando(uuid,text,uuid,bigint,text,jsonb) FROM PUBLIC;
+ administracion.sugerencia_compra_comando_v120(uuid,text,uuid,bigint,text,jsonb) FROM PUBLIC,mastererp_app;
 GRANT EXECUTE ON FUNCTION administracion.sugerencias_compra_leer(uuid,uuid,integer,uuid),
- administracion.sugerencia_compra_comando(uuid,text,uuid,bigint,text,jsonb) TO mastererp_app;
+ administracion.sugerencia_compra_comando_v120(uuid,text,uuid,bigint,text,jsonb) TO mastererp_app;
