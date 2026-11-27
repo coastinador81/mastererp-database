@@ -9,7 +9,7 @@ BEGIN
    SELECT 1 FROM plataforma.tenant_modules tm
    JOIN plataforma.modules m ON m.id=tm.module_id
    WHERE tm.tenant_id=t.id AND m.code='uonify.core' AND tm.status='active'
-  )
+  ))
  THEN RAISE EXCEPTION 'A tenant is missing the active Uonify Core binding'; END IF;
 
  IF NOT EXISTS (
