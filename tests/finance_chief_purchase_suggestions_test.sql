@@ -115,6 +115,7 @@ SELECT set_config('app.current_operation','administration.purchase.suggestion.up
 DO $$ DECLARE a jsonb; BEGIN
  a:=administracion.sugerencia_compra_comando('00011403-0000-0000-0000-000000000001','update',current_setting('qa.chief_id')::uuid,2,'qa-chief-edit-119','{"lines":[{"product_id":"00011406-0000-0000-0000-000000000001","quantity":"4"},{"product_id":"00011406-0000-0000-0000-000000000002","quantity":"2"}]}');
  IF a->>'status'<>'aprobada' THEN RAISE EXCEPTION 'Write user should edit chief purchase without approve capability'; END IF;
+ PERFORM set_config('app.current_operation','administration.purchase.suggestion.create',true);
  a:=administracion.sugerencia_compra_comando('00011403-0000-0000-0000-000000000001','create',NULL,NULL,'qa-writer-create-approval','{"date":"2026-11-27","node_id":"00011404-0000-0000-0000-000000000001","supplier_id":"00011405-0000-0000-0000-000000000001","origin_role":"operador_nodo","reason":"QA writer approval","lines":[{"product_id":"00011406-0000-0000-0000-000000000001","quantity":"1","operator_quantity":"1"}]}');
  PERFORM set_config('app.current_operation','administration.purchase.suggestion.approve',true);
  a:=administracion.sugerencia_compra_comando('00011403-0000-0000-0000-000000000001','approve',(a->>'id')::uuid,(a->>'version')::bigint,'qa-writer-approve','{}');
