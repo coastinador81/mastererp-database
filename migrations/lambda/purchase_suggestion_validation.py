@@ -15,7 +15,7 @@ def execute(c, event, context):
     rows=c.run("SELECT id::text FROM plataforma.users WHERE email=:email AND status='active'",email=identity+'-admin-a@example.invalid')
     if len(rows)!=1: raise ValueError('Existing synthetic actor required')
     actor=rows[0][0]
-    ids={suffix:str(uuid5(NAMESPACE_URL,run+suffix)) for suffix in ('tenant','company','node','supplier','product','role')}
+    ids={suffix:str(uuid5(NAMESPACE_URL,run+suffix)) for suffix in ('tenant','company','node','supplier','product','second_product','role')}
     text=(Path(__file__).parent/'sql/finance_purchase_suggestions_test.sql').read_text()
     setup=text[text.index('INSERT INTO plataforma.roles'):text.index('CREATE FUNCTION pg_temp.suggestion_reject')]
     setup=re.sub(r'INSERT INTO plataforma.users.*?;\s*','',setup,count=1,flags=re.S)
@@ -30,6 +30,12 @@ def execute(c, event, context):
         if found and found[0][0]!=run: raise ValueError('Fixture ownership mismatch')
         if operation=='prepare' and not found:
             c.run(setup)
+            c.run("""INSERT INTO catalogo.productos(id,tenant_id,codigo,nombre,precio,atributos,creado_por)
+                VALUES(:id,:tenant,'QA-SUG-P2','QA second suggestion product',99,
+                '{"cost_price":"5","pricing_currency":"USD"}',:actor)""",
+                id=ids['second_product'],tenant=ids['tenant'],actor=actor)
+            c.run("""INSERT INTO catalogo.producto_proveedores(tenant_id,producto_id,tercero_id)
+                VALUES(:tenant,:product,:supplier)""",tenant=ids['tenant'],product=ids['second_product'],supplier=ids['supplier'])
             c.run("INSERT INTO plataforma.tenant_modules(tenant_id,module_id,status) SELECT :tenant,id,'active' FROM plataforma.modules WHERE code IN ('erp.catalog','erp.operations') ON CONFLICT DO NOTHING",tenant=ids['tenant'])
         if not c.run('SELECT 1 FROM plataforma.tenants WHERE id=:id AND code=:code',id=ids['tenant'],code=run):
             raise ValueError('Fixture absent')
