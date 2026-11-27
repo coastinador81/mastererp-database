@@ -111,6 +111,9 @@ RESET ROLE;
 UPDATE plataforma.user_tenants SET permissions_override='{"administration.purchases.approve":false}'
  WHERE tenant_id='00011402-0000-0000-0000-000000000001' AND user_id='00011401-0000-0000-0000-000000000001';
 SET LOCAL ROLE mastererp_app;
+SELECT set_config('app.current_operation','administration.purchase.suggestion.update',true);
+SELECT pg_temp.suggestion_reject(format('SELECT administracion.sugerencia_compra_comando(%L,''update'',%L,2,''qa-chief-edit-119'',%L::jsonb)',
+ '00011403-0000-0000-0000-000000000001',current_setting('qa.chief_id'),'{"lines":[{"product_id":"00011406-0000-0000-0000-000000000001","quantity":"4"},{"product_id":"00011406-0000-0000-0000-000000000002","quantity":"2"}]}'),'42501');
 SELECT set_config('app.current_operation','administration.purchase.suggestion.create',true);
 SELECT pg_temp.suggestion_reject($q$SELECT administracion.sugerencia_compra_comando('00011403-0000-0000-0000-000000000001','create',NULL,NULL,'qa-chief-denied-119','{"date":"2026-11-27","node_id":"00011404-0000-0000-0000-000000000001","supplier_id":"00011405-0000-0000-0000-000000000001","origin_role":"jefe_compras","reason":"QA denied","lines":[{"product_id":"00011406-0000-0000-0000-000000000001","quantity":"3"}]}')$q$,'42501');
 RESET ROLE;
