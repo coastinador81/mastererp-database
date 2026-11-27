@@ -49,6 +49,10 @@ class ClassifierTests(unittest.TestCase):
             self.assertEqual(batch_for_paths(None,[path]),'purchase_suggestions')
         self.assertEqual(batch_for_paths('purchase_suggestions',[]),'purchase_suggestions')
         self.assertEqual(batch_for_paths(None,['modules/2.2-finance/README.md']),'customer')
+    def test_core_binding_has_an_isolated_batch(self):
+        for path in ('schema/130_uonify_core_default_binding.sql','tests/uonify_core_default_binding_test.sql'):
+            self.assertEqual(batch_for_paths(None,[path]),'core_binding')
+        self.assertEqual(batch_for_paths('core_binding',[]),'core_binding')
     def test_explicit_dispatch(self):self.assertTrue(required('workflow_dispatch','','a'*40))
     def test_initial_push_fails_safe(self):self.assertTrue(required('push','0'*40,'a'*40))
     def test_code_only_skips_application(self):

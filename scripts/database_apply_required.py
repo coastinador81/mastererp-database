@@ -47,6 +47,7 @@ OPERATIONS_PATHS={
 
 def batch_for_paths(requested,paths):
     batch=requested or 'customer'
+    if any(p in ('schema/130_uonify_core_default_binding.sql','tests/uonify_core_default_binding_test.sql') for p in paths):return 'core_binding'
     if any(p in ('schema/121_chief_suggestion_replay_authorization.sql','schema/120_finance_chief_purchase_suggestions.sql','tests/finance_chief_purchase_suggestions_test.sql','schema/114_finance_purchase_suggestions.sql','schema/115_finance_purchase_suggestion_commands.sql','tests/finance_purchase_suggestions_test.sql') for p in paths):return 'purchase_suggestions'
     if any(p in ('schema/105_storefront_original_presentation.sql','tests/storefront_original_presentation_test.sql') for p in paths):return 'original_presentation'
     if any(p in ('schema/102_installation_resource_sets.sql','schema/103_installation_plan_guards.sql',
@@ -80,7 +81,7 @@ if __name__=='__main__':
         if before=='0'*40:raise ValueError('Initial push requires explicit reviewed batch')
         paths=subprocess.check_output(['git','diff','--name-only',before,os.environ['GITHUB_SHA']],text=True).splitlines()
         batch=batch_for_paths(batch,paths)
-    if batch not in ('customer','sales','operations','catalog','supplier','installation','original_presentation','purchase_suggestions'):raise ValueError('Unknown migration batch')
+    if batch not in ('customer','sales','operations','catalog','supplier','installation','original_presentation','purchase_suggestions','core_binding'):raise ValueError('Unknown migration batch')
     with open(os.environ['GITHUB_OUTPUT'],'a',encoding='utf-8') as out:
         out.write('required='+value+'\n'+'batch='+batch+'\n')
     print('Database apply required: '+value)
