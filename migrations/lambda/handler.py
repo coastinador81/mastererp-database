@@ -1,13 +1,9 @@
 """Migration Lambda for the MasterERP DEV PostgreSQL database."""
 
-import hashlib
-import json
-import os
-import re
+import hashlib,json,os,re
 from pathlib import Path
 
-import boto3
-import pg8000.native
+import boto3,pg8000.native
 from migration_runtime import apply_phase6,open_connection,run_rollback_fixture
 
 
@@ -131,17 +127,12 @@ SCHEMA_FILES = (
     "116_supplier_visit_frequency.sql",
     "117_supplier_first_visit.sql",
     "118_nexus_provider_onboarding_completion.sql",
-    "119_purchase_order_origin.sql",
-    "120_finance_chief_purchase_suggestions.sql",
-    "121_chief_suggestion_replay_authorization.sql",
-    "122_purchase_order_node_filter.sql",
-    "123_chief_suggestion_editable_products.sql",
-    "124_purchase_suggestion_edit_write_access.sql",
-    "125_purchase_suggestion_write_approval.sql",
-    "126_base_currency_only_purchase_approval.sql",
-    "127_bcv_ves_purchase_approval.sql",
-    "128_keep_usd_purchase_prices.sql",
-    "129_usd_purchase_approval_rate_fallback.sql",
+    "119_purchase_order_origin.sql", "120_finance_chief_purchase_suggestions.sql",
+    "121_chief_suggestion_replay_authorization.sql", "122_purchase_order_node_filter.sql",
+    "123_chief_suggestion_editable_products.sql", "124_purchase_suggestion_edit_write_access.sql",
+    "125_purchase_suggestion_write_approval.sql", "126_base_currency_only_purchase_approval.sql",
+    "127_bcv_ves_purchase_approval.sql", "128_keep_usd_purchase_prices.sql",
+    "129_usd_purchase_approval_rate_fallback.sql", "130_uonify_core_default_binding.sql",
 )
 CONFIRMED_BASELINE_SCHEMAS = (
     '015_frontend_context.sql',
@@ -216,13 +207,10 @@ TEST_FILES = (
     "catalog_inventory_product_visibility_test.sql",
     "canonical_exchange_rates_test.sql",
     "company_fiscal_profile_test.sql",
-    "finance_supplier_codes_test.sql",
-    "finance_purchase_suggestions_test.sql",
-    "finance_chief_purchase_suggestions_test.sql",
-    "installation_profiles_test.sql",
-    "control_plane_service_access_test.sql",
-    "nexus_shipping_provider_enforcement_test.sql",
-    "nexus_provider_onboarding_test.sql",
+    "finance_supplier_codes_test.sql", "finance_purchase_suggestions_test.sql",
+    "finance_chief_purchase_suggestions_test.sql", "installation_profiles_test.sql",
+    "control_plane_service_access_test.sql", "nexus_shipping_provider_enforcement_test.sql",
+    "nexus_provider_onboarding_test.sql", "uonify_core_default_binding_test.sql",
 )
 SQL_FILES = SCHEMA_FILES + SEED_FILES + TEST_FILES
 
@@ -425,6 +413,9 @@ def lambda_handler(event, context):
                        "storefront_store_payment_methods_test.sql", "operations_order_returns_test.sql",
                        "finance_payment_reference_conflicts_test.sql", "checkout_payment_reference_uniqueness_test.sql", "storefront_delivery_quotes_test.sql", "operations_route_archive_test.sql", "storefront_pickup_test.sql", "delivery_method_restore_test.sql", "nexus_shipping_provider_enforcement_test.sql", "nexus_provider_onboarding_test.sql") if operations else ("installation_profiles_test.sql", "control_plane_service_access_test.sql") if installation else
         ("operations_preparation_flow_test.sql", "operations_orders_test.sql", "operations_fulfillment_ecommerce_test.sql", "storefront_store_payment_methods_test.sql", "storefront_customer_payment_methods_test.sql", "customer_legacy_contact_test.sql", "customer_administration_test.sql", "common_party_code_test.sql", "administration_parties_test.sql", "party_details_test.sql", "catalog_brands_suppliers_test.sql"))
+    if not any((operations, catalog, installation, original_presentation)) and event.get("action") in ("apply_model", "validate_customer_admin_candidate"):
+        selected_schema += ("130_uonify_core_default_binding.sql",)
+        selected_tests += ("uonify_core_default_binding_test.sql",)
     if original_presentation:
         selected_schema = ("105_storefront_original_presentation.sql",)
         selected_tests = ("storefront_original_presentation_test.sql",)
