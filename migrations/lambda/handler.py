@@ -420,7 +420,7 @@ def lambda_handler(event, context):
         selected_schema = ("078_finance_supplier_codes.sql", "112_finance_suppliers_tenant_catalog.sql", "116_supplier_visit_frequency.sql", "117_supplier_first_visit.sql")
         selected_tests = ("finance_supplier_codes_test.sql",)
     if event.get("action") in ("apply_purchase_suggestions_model", "validate_purchase_suggestions_candidate"):
-        selected_schema = ("129_usd_purchase_approval_rate_fallback.sql",)
+        selected_schema = ("130_purchase_suggestion_supplier_company_profile.sql",)
         selected_tests = ("finance_purchase_suggestions_test.sql", "finance_chief_purchase_suggestions_test.sql")
     if event.get("action") in ("apply_core_binding_model", "validate_core_binding_candidate"):
         selected_schema = ("130_uonify_core_default_binding.sql",)
