@@ -81,7 +81,7 @@ DO $$ DECLARE a jsonb; again jsonb; order_data jsonb; id uuid:=current_setting('
  again:=administracion.sugerencia_compra_comando('00011403-0000-0000-0000-000000000001','approve',id,1,'qa-approve-114','{}');
  IF a->>'orderId' IS NULL OR a->>'requestId' IS NULL OR a->>'orderId' IS DISTINCT FROM again->>'orderId' THEN RAISE EXCEPTION 'Order replay mismatch'; END IF;
  order_data:=administracion.purchase_read('00011403-0000-0000-0000-000000000001','orden_compra',(a->>'orderId')::uuid);
- IF order_data->>'origen' IS DISTINCT FROM 'operador' OR order_data->>'nodo' IS DISTINCT FROM 'QA suggestions node' THEN
+ IF order_data->>'origen' IS DISTINCT FROM 'operador' OR order_data->>'nodo' IS DISTINCT FROM 'QA suggestions node' OR order_data->>'nodo_id' IS DISTINCT FROM '00011404-0000-0000-0000-000000000001' THEN
   RAISE EXCEPTION 'Purchase origin and node must be exposed by the database read model'; END IF;
  IF (SELECT count(*) FROM administracion.documentos doc WHERE doc.id=(a->>'orderId')::uuid AND clase='orden_compra' AND total=30 AND sucursal_id='00011404-0000-0000-0000-000000000001')<>1 THEN RAISE EXCEPTION 'Canonical order not persisted'; END IF;
  IF a->'lines'->0->>'operatorQuantity' IS DISTINCT FROM '2' THEN RAISE EXCEPTION 'Operator original overwritten'; END IF;
