@@ -383,7 +383,7 @@ def lambda_handler(event, context):
             return configure_payments(connection, event, context)
         finally:
             connection.close()
-    if event.get("action", "apply_model") not in ("apply_model", "apply_purchase_suggestions_model", "validate_purchase_suggestions_candidate", "validate_common_party_code_candidate", "validate_customer_admin_candidate", "apply_operations_model", "validate_operations_candidate", "apply_catalog_model", "validate_catalog_candidate", "apply_supplier_model", "validate_supplier_candidate", "apply_installation_model", "validate_installation_candidate", "apply_original_presentation_model", "validate_original_presentation_candidate"):
+    if event.get("action", "apply_model") not in ("apply_model", "apply_purchase_suggestions_model", "validate_purchase_suggestions_candidate", "apply_core_binding_model", "validate_core_binding_candidate", "validate_common_party_code_candidate", "validate_customer_admin_candidate", "apply_operations_model", "validate_operations_candidate", "apply_catalog_model", "validate_catalog_candidate", "apply_supplier_model", "validate_supplier_candidate", "apply_installation_model", "validate_installation_candidate", "apply_original_presentation_model", "validate_original_presentation_candidate"):
         connection.close()
         raise ValueError("Unsupported migration action")
     phase = "lock"
@@ -413,9 +413,6 @@ def lambda_handler(event, context):
                        "storefront_store_payment_methods_test.sql", "operations_order_returns_test.sql",
                        "finance_payment_reference_conflicts_test.sql", "checkout_payment_reference_uniqueness_test.sql", "storefront_delivery_quotes_test.sql", "operations_route_archive_test.sql", "storefront_pickup_test.sql", "delivery_method_restore_test.sql", "nexus_shipping_provider_enforcement_test.sql", "nexus_provider_onboarding_test.sql") if operations else ("installation_profiles_test.sql", "control_plane_service_access_test.sql") if installation else
         ("operations_preparation_flow_test.sql", "operations_orders_test.sql", "operations_fulfillment_ecommerce_test.sql", "storefront_store_payment_methods_test.sql", "storefront_customer_payment_methods_test.sql", "customer_legacy_contact_test.sql", "customer_administration_test.sql", "common_party_code_test.sql", "administration_parties_test.sql", "party_details_test.sql", "catalog_brands_suppliers_test.sql"))
-    if not any((operations, catalog, installation, original_presentation)) and event.get("action") in ("apply_model", "validate_customer_admin_candidate"):
-        selected_schema += ("130_uonify_core_default_binding.sql",)
-        selected_tests += ("uonify_core_default_binding_test.sql",)
     if original_presentation:
         selected_schema = ("105_storefront_original_presentation.sql",)
         selected_tests = ("storefront_original_presentation_test.sql",)
@@ -425,6 +422,9 @@ def lambda_handler(event, context):
     if event.get("action") in ("apply_purchase_suggestions_model", "validate_purchase_suggestions_candidate"):
         selected_schema = ("129_usd_purchase_approval_rate_fallback.sql",)
         selected_tests = ("finance_purchase_suggestions_test.sql", "finance_chief_purchase_suggestions_test.sql")
+    if event.get("action") in ("apply_core_binding_model", "validate_core_binding_candidate"):
+        selected_schema = ("130_uonify_core_default_binding.sql",)
+        selected_tests = ("uonify_core_default_binding_test.sql",)
     if connection.run("SELECT to_regclass('administracion.perfiles_tercero') IS NOT NULL AND to_regclass('catalogo.proveedores_catalogo') IS NOT NULL AND EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='ventas_digitales' AND p.proname='checkout_crear') AND to_regprocedure('administracion.party_write_v2(uuid,text,text,uuid,text,text,bigint,text,jsonb,bigint,bigint)') IS NOT NULL AND NOT has_table_privilege('mastererp_app','catalogo.terceros','UPDATE')")[0][0] is not True:
         connection.close()
         raise RuntimeError("Compatible 001-040 baseline required; no automatic bootstrap")
