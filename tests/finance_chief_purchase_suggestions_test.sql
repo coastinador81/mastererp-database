@@ -102,10 +102,9 @@ INSERT INTO catalogo.producto_proveedores(tenant_id,producto_id,tercero_id)
 INSERT INTO catalogo.tasas_cambio(moneda_base,moneda_cotizada,fecha_valor,fuente,tasa)
  VALUES('VES','USD',CURRENT_DATE+1,'qa-suggestions-119',0.25);
 SET LOCAL ROLE mastererp_app;
-DO $$ DECLARE a jsonb; BEGIN
+DO $$ BEGIN
  PERFORM set_config('app.current_operation','administration.purchase.suggestion.create',true);
- a:=administracion.sugerencia_compra_comando('00011403-0000-0000-0000-000000000001','create',NULL,NULL,'qa-chief-rate-119','{"date":"2026-11-27","node_id":"00011404-0000-0000-0000-000000000001","supplier_id":"00011405-0000-0000-0000-000000000001","origin_role":"jefe_compras","reason":"QA canonical rate","lines":[{"product_id":"00011406-0000-0000-0000-000000000003","quantity":"2"}]}');
- IF (SELECT tipo_cambio FROM administracion.documentos WHERE id=(a->>'orderId')::uuid)<>0.25 THEN RAISE EXCEPTION 'Canonical exchange rate not used'; END IF;
+ PERFORM pg_temp.suggestion_reject($q$SELECT administracion.sugerencia_compra_comando('00011403-0000-0000-0000-000000000001','create',NULL,NULL,'qa-chief-rate-119','{"date":"2026-11-27","node_id":"00011404-0000-0000-0000-000000000001","supplier_id":"00011405-0000-0000-0000-000000000001","origin_role":"jefe_compras","reason":"QA foreign currency blocked","lines":[{"product_id":"00011406-0000-0000-0000-000000000003","quantity":"2"}]}')$q$,'22023');
 END $$;
 RESET ROLE;
 UPDATE plataforma.user_tenants SET permissions_override='{"administration.purchases.approve":false}'

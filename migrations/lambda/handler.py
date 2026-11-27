@@ -138,6 +138,7 @@ SCHEMA_FILES = (
     "123_chief_suggestion_editable_products.sql",
     "124_purchase_suggestion_edit_write_access.sql",
     "125_purchase_suggestion_write_approval.sql",
+    "126_base_currency_only_purchase_approval.sql",
 )
 CONFIRMED_BASELINE_SCHEMAS = (
     '015_frontend_context.sql',
@@ -428,7 +429,7 @@ def lambda_handler(event, context):
         selected_schema = ("078_finance_supplier_codes.sql", "112_finance_suppliers_tenant_catalog.sql", "116_supplier_visit_frequency.sql", "117_supplier_first_visit.sql")
         selected_tests = ("finance_supplier_codes_test.sql",)
     if event.get("action") in ("apply_purchase_suggestions_model", "validate_purchase_suggestions_candidate"):
-        selected_schema = ("125_purchase_suggestion_write_approval.sql",)
+        selected_schema = ("126_base_currency_only_purchase_approval.sql",)
         selected_tests = ("finance_purchase_suggestions_test.sql", "finance_chief_purchase_suggestions_test.sql")
     if connection.run("SELECT to_regclass('administracion.perfiles_tercero') IS NOT NULL AND to_regclass('catalogo.proveedores_catalogo') IS NOT NULL AND EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='ventas_digitales' AND p.proname='checkout_crear') AND to_regprocedure('administracion.party_write_v2(uuid,text,text,uuid,text,text,bigint,text,jsonb,bigint,bigint)') IS NOT NULL AND NOT has_table_privilege('mastererp_app','catalogo.terceros','UPDATE')")[0][0] is not True:
         connection.close()
