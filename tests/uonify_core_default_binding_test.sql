@@ -12,10 +12,11 @@ BEGIN
   )
  THEN RAISE EXCEPTION 'A tenant is missing the active Uonify Core binding'; END IF;
 
- IF position(
-  'INSERT INTO plataforma.tenant_modules' IN
-  pg_get_functiondef('plataforma.create_tenant_with_owner(character varying,character varying,character varying,character varying,uuid,character varying)'::regprocedure)
- )=0
+ IF NOT EXISTS (
+  SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+  WHERE n.nspname='plataforma' AND p.proname='create_tenant_with_owner'
+  AND position('INSERT INTO plataforma.tenant_modules' IN p.prosrc)>0
+ )
  THEN RAISE EXCEPTION 'Tenant creation does not assign Uonify Core'; END IF;
 END $$;
 
