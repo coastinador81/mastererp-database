@@ -187,7 +187,7 @@ BEGIN
    END LOOP;
    IF chief_edit AND target.estado='aprobada' THEN
     source_currency:=CASE WHEN left(COALESCE(order_row.cambio_fuente,''),12)='BCV USD/VES=' THEN 'USD' ELSE order_row.moneda END;
-    conversion_rate:=CASE WHEN source_currency='USD' THEN substring(order_row.cambio_fuente from '^BCV USD/VES=([0-9]+([.][0-9]+)?)')::numeric ELSE 1 END;
+    conversion_rate:=CASE WHEN left(COALESCE(order_row.cambio_fuente,''),12)='BCV USD/VES=' THEN substring(order_row.cambio_fuente from '^BCV USD/VES=([0-9]+([.][0-9]+)?)')::numeric ELSE 1 END;
     IF conversion_rate IS NULL OR conversion_rate<=0 OR EXISTS(SELECT 1 FROM administracion.detalles_sugerencia_compra WHERE sugerencia_id=target.id AND (costo_unitario IS NULL OR moneda IS DISTINCT FROM source_currency)) THEN RAISE EXCEPTION 'One known currency required' USING ERRCODE='22023'; END IF;
     SELECT jsonb_build_object('fecha',order_row.fecha,'numero',order_row.numero,'serie',order_row.serie,'proveedor_id',target.proveedor_id,'origen_id',target.solicitud_compra_id,'moneda',order_row.moneda,'tipo_cambio',order_row.tipo_cambio::text,'cambio_fecha',order_row.cambio_fecha,'cambio_fuente',order_row.cambio_fuente,
      'lineas',jsonb_agg(jsonb_build_object('descripcion',p.nombre,'cantidad',d.cantidad_final::text,'precio_unitario',CASE WHEN source_currency='USD' THEN round(d.costo_unitario*conversion_rate,2)::text ELSE d.costo_unitario::text END) ORDER BY d.posicion)) INTO document
