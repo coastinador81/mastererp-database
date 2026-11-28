@@ -38,3 +38,9 @@ Inventario aún no tenga existencias para el nodo, proyectándolos con
 explícita sustituya un autorregistro `WEB-*` únicamente cuando permanece vacío.
 Rechaza pedidos, direcciones, métodos de pago, perfil modificado o referencias
 administrativas; valida el tenant de la invitación y audita ambos clientes.
+`133_purchase_order_manual_status.sql` permite fijar manualmente el estado de
+una orden de compra (borrador, enviada, recibida, aprobada, transito, recepcion,
+completada) mediante `administracion.purchase_order_status_set`, sin reglas de
+transición. El estado vive en `estados_orden_compra` (sin alterar la versión
+del documento) y cada cambio queda en `historial_estados_orden_compra`;
+`purchase_read` expone el estado manual o, si no existe, el calculado.
