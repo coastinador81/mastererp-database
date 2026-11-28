@@ -50,7 +50,7 @@ class ClassifierTests(unittest.TestCase):
         self.assertEqual(batch_for_paths('purchase_suggestions',[]),'purchase_suggestions')
         self.assertEqual(batch_for_paths(None,['modules/2.2-finance/README.md']),'customer')
     def test_manual_purchase_order_status_uses_purchase_batch(self):
-        for path in ('schema/133_purchase_order_manual_status.sql','tests/purchase_order_manual_status_test.sql','schema/134_purchase_order_status_listing.sql','tests/purchase_order_status_listing_test.sql','schema/135_unify_purchase_order_status.sql','tests/purchase_order_status_unification_test.sql','schema/136_purchase_order_status_open_write.sql'):
+        for path in ('schema/133_purchase_order_manual_status.sql','tests/purchase_order_manual_status_test.sql','schema/134_purchase_order_status_listing.sql','tests/purchase_order_status_listing_test.sql','schema/135_unify_purchase_order_status.sql','tests/purchase_order_status_unification_test.sql','schema/136_purchase_order_status_open_write.sql','schema/137_purchase_suggestion_open_write.sql'):
             self.assertEqual(batch_for_paths(None,[path]),'purchase_suggestions')
     def test_core_binding_has_an_isolated_batch(self):
         for path in ('schema/130_uonify_core_default_binding.sql','tests/uonify_core_default_binding_test.sql'):
