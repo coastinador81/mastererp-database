@@ -44,3 +44,6 @@ completada) mediante `administracion.purchase_order_status_set`, sin reglas de
 transición. El estado vive en `estados_orden_compra` (sin alterar la versión
 del documento) y cada cambio queda en `historial_estados_orden_compra`;
 `purchase_read` expone el estado manual o, si no existe, el calculado.
+`134_purchase_order_status_listing.sql` permite a Compras listar las órdenes por
+estado efectivo (p. ej. `completada`) con `administracion.purchase_order_list_by_status`,
+bajo el mismo permiso de lectura que `purchase_read`, que conserva su firma como envoltorio.
