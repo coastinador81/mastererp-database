@@ -1,6 +1,6 @@
+BEGIN;
 -- 138: Ecommerce purchase orders. A tenant member without Finance module or purchase permissions
 -- (TEMP rule) lists completed orders, reads the detail and changes the status with the version check.
-BEGIN;
 INSERT INTO plataforma.roles(code,name) VALUES
  ('qa-ecom-po-buyer','Ecommerce PO buyer fixture'),('qa-ecom-po-member','Ecommerce PO plain member fixture');
 INSERT INTO plataforma.role_permissions(role_id,permission_code) SELECT r.id,p.code FROM plataforma.roles r CROSS JOIN plataforma.permissions p
