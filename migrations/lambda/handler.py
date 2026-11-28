@@ -135,6 +135,10 @@ SCHEMA_FILES = (
     "129_usd_purchase_approval_rate_fallback.sql", "130_uonify_core_default_binding.sql",
     "131_purchase_suggestion_supplier_company_profile.sql",
     "132_purchase_suggestion_order_status.sql",
+    "133_purchase_order_manual_status.sql",
+    "134_purchase_order_status_listing.sql",
+    "135_unify_purchase_order_status.sql",
+    "136_purchase_order_status_open_write.sql",
 )
 CONFIRMED_BASELINE_SCHEMAS = (
     '015_frontend_context.sql',
@@ -213,6 +217,9 @@ TEST_FILES = (
     "finance_chief_purchase_suggestions_test.sql", "installation_profiles_test.sql",
     "control_plane_service_access_test.sql", "nexus_shipping_provider_enforcement_test.sql",
     "nexus_provider_onboarding_test.sql", "uonify_core_default_binding_test.sql",
+    "purchase_order_manual_status_test.sql",
+    "purchase_order_status_listing_test.sql",
+    "purchase_order_status_unification_test.sql",
 )
 SQL_FILES = SCHEMA_FILES + SEED_FILES + TEST_FILES
 
@@ -422,8 +429,8 @@ def lambda_handler(event, context):
         selected_schema = ("078_finance_supplier_codes.sql", "112_finance_suppliers_tenant_catalog.sql", "116_supplier_visit_frequency.sql", "117_supplier_first_visit.sql")
         selected_tests = ("finance_supplier_codes_test.sql",)
     if event.get("action") in ("apply_purchase_suggestions_model", "validate_purchase_suggestions_candidate"):
-        selected_schema = ("132_purchase_suggestion_order_status.sql",)
-        selected_tests = ("finance_purchase_suggestions_test.sql", "finance_chief_purchase_suggestions_test.sql")
+        selected_schema = ("132_purchase_suggestion_order_status.sql", "133_purchase_order_manual_status.sql", "134_purchase_order_status_listing.sql", "135_unify_purchase_order_status.sql", "136_purchase_order_status_open_write.sql")
+        selected_tests = ("finance_purchase_suggestions_test.sql", "finance_chief_purchase_suggestions_test.sql", "purchase_order_manual_status_test.sql", "purchase_order_status_listing_test.sql", "purchase_order_status_unification_test.sql")
     if event.get("action") in ("apply_core_binding_model", "validate_core_binding_candidate"):
         selected_schema = ("130_uonify_core_default_binding.sql",)
         selected_tests = ("uonify_core_default_binding_test.sql",)

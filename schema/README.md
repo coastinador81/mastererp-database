@@ -38,3 +38,21 @@ Inventario aún no tenga existencias para el nodo, proyectándolos con
 explícita sustituya un autorregistro `WEB-*` únicamente cuando permanece vacío.
 Rechaza pedidos, direcciones, métodos de pago, perfil modificado o referencias
 administrativas; valida el tenant de la invitación y audita ambos clientes.
+`133_purchase_order_manual_status.sql` permite fijar manualmente el estado de
+una orden de compra (borrador, enviada, recibida, aprobada, transito, recepcion,
+completada) mediante `administracion.purchase_order_status_set`, sin reglas de
+transición. El estado vive en `estados_orden_compra` (sin alterar la versión
+del documento) y cada cambio queda en `historial_estados_orden_compra`;
+`purchase_read` expone el estado manual o, si no existe, el calculado.
+`134_purchase_order_status_listing.sql` permite a Compras listar las órdenes por
+estado efectivo (p. ej. `completada`) con `administracion.purchase_order_list_by_status`,
+bajo el mismo permiso de lectura que `purchase_read`, que conserva su firma como envoltorio.
+`135_unify_purchase_order_status.sql` unifica el estado de Finanzas e Inventario en
+`estados_orden_compra`: `administracion.purchase_order_status_change` acepta cualquier
+transición con control optimista de versión (40001) y registra `origen_modulo`
+(finanzas, inventario, migracion) en el historial. Inventario escribe con
+`administration.purchases.write` o `catalog.inventory.write`. Migra la tabla heredada
+`operaciones.orden_compra_recepcion_estado` (si existe), la renombra a `*_legacy` y deja
+una vista de compatibilidad; `operaciones.recepcion_orden_estado_leer/actualizar`
+conservan su firma y valores masculinos. `purchase_read` expone `estado_version`.
+`136_purchase_order_status_open_write.sql` (temporal) deja que cualquier usuario autenticado de la empresa cambie el estado de una orden: omite `administration.purchases.write` y `catalog.inventory.write` (empresa y nodo). Siguen exigidos el JWT, el tenant, la empresa y `administration.purchases.read`.
