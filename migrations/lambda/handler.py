@@ -140,6 +140,7 @@ SCHEMA_FILES = (
     "135_unify_purchase_order_status.sql",
     "136_purchase_order_status_open_write.sql",
     "137_purchase_suggestion_open_write.sql",
+    "138_ecommerce_purchase_orders.sql",
 )
 CONFIRMED_BASELINE_SCHEMAS = (
     '015_frontend_context.sql',
@@ -221,6 +222,7 @@ TEST_FILES = (
     "purchase_order_manual_status_test.sql",
     "purchase_order_status_listing_test.sql",
     "purchase_order_status_unification_test.sql",
+    "ecommerce_purchase_orders_test.sql",
 )
 SQL_FILES = SCHEMA_FILES + SEED_FILES + TEST_FILES
 
