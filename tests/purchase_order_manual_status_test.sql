@@ -77,12 +77,12 @@ UPDATE plataforma.user_tenants SET permissions_override='{"administration.purcha
  WHERE tenant_id='00013302-0000-0000-0000-000000000001';
 SELECT set_config('app.current_tenant_id','00013302-0000-0000-0000-000000000001',true);
 SET LOCAL ROLE mastererp_app;
-DO $$ DECLARE caught boolean:=false; target uuid; BEGIN
+DO $$ DECLARE target uuid; result jsonb; BEGIN
  IF current_user<>'mastererp_app' THEN RAISE EXCEPTION 'Wrong effective role'; END IF;
  SELECT x->>'id' INTO target FROM jsonb_array_elements(administracion.purchase_read('00013303-0000-0000-0000-000000000001','orden_compra')) x LIMIT 1;
  PERFORM set_config('app.current_operation','administracion.documento.orden_compra.estado',true);
- BEGIN PERFORM administracion.purchase_order_status_set('00013303-0000-0000-0000-000000000001',target,'completada');
- EXCEPTION WHEN insufficient_privilege THEN caught:=true; END;
- IF NOT caught THEN RAISE EXCEPTION 'Read-only user changed status'; END IF;
+ -- TEMP: todos los usuarios pueden cambiar estado (136).
+ result:=administracion.purchase_order_status_set('00013303-0000-0000-0000-000000000001',target,'completada');
+ IF result->>'estado'<>'completada' THEN RAISE EXCEPTION 'Read-only user could not change status'; END IF;
 END $$;
 ROLLBACK;

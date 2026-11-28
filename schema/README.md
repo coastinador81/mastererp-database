@@ -55,3 +55,4 @@ transición con control optimista de versión (40001) y registra `origen_modulo`
 `operaciones.orden_compra_recepcion_estado` (si existe), la renombra a `*_legacy` y deja
 una vista de compatibilidad; `operaciones.recepcion_orden_estado_leer/actualizar`
 conservan su firma y valores masculinos. `purchase_read` expone `estado_version`.
+`136_purchase_order_status_open_write.sql` (temporal) deja que cualquier usuario autenticado de la empresa cambie el estado de una orden: omite `administration.purchases.write` y `catalog.inventory.write` (empresa y nodo). Siguen exigidos el JWT, el tenant, la empresa y `administration.purchases.read`.

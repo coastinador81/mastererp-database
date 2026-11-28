@@ -135,29 +135,35 @@ DO $$ DECLARE result jsonb; BEGIN
   WHERE d.numero='QA-PO-UNIFIED-ORDER-2')<>'completado' THEN RAISE EXCEPTION 'Compatibility view wrong'; END IF;
 END $$;
 SELECT set_config('qa.po',(SELECT id::text FROM administracion.documentos WHERE empresa_id='00013503-0000-0000-0000-000000000001' AND numero='QA-PO-UNIFIED-ORDER'),true);
--- Permission split: without purchases.write only the Inventory path (catalog.inventory.write) may move the status.
+-- TEMP (136): with purchases.read, Finanzas or Inventario may move the status without write capabilities.
 UPDATE plataforma.user_tenants SET permissions_override='{"administration.purchases.write":false}'::jsonb
  WHERE tenant_id='00013502-0000-0000-0000-000000000001';
 SET LOCAL ROLE mastererp_app;
-DO $$ DECLARE caught boolean:=false; po uuid; result jsonb; BEGIN
+DO $$ DECLARE po uuid; result jsonb; BEGIN
  po:=current_setting('qa.po')::uuid;
  PERFORM set_config('app.current_operation','administracion.documento.orden_compra.estado',true);
- BEGIN PERFORM administracion.purchase_order_status_set('00013503-0000-0000-0000-000000000001',po,'completada');
- EXCEPTION WHEN insufficient_privilege THEN caught:=true; END;
- IF NOT caught THEN RAISE EXCEPTION 'Finance change without purchases.write accepted'; END IF;
- PERFORM set_config('app.current_operation','operations.inventory.receipts.update',true);
- result:=administracion.purchase_order_status_change('00013503-0000-0000-0000-000000000001',po,'completada',NULL,'inventario');
- IF result->>'estado'<>'completada' THEN RAISE EXCEPTION 'Inventory capability path broken'; END IF;
+ result:=administracion.purchase_order_status_set('00013503-0000-0000-0000-000000000001',po,'completada');
+ IF result->>'estado'<>'completada' THEN RAISE EXCEPTION 'Finance change without purchases.write rejected'; END IF;
 END $$;
 RESET ROLE;
 UPDATE plataforma.user_tenants SET permissions_override='{"administration.purchases.write":false,"catalog.inventory.write":false}'::jsonb
  WHERE tenant_id='00013502-0000-0000-0000-000000000001';
 SET LOCAL ROLE mastererp_app;
-DO $$ DECLARE caught boolean:=false; po uuid; BEGIN
+DO $$ DECLARE po uuid; result jsonb; BEGIN
  po:=current_setting('qa.po')::uuid;
  PERFORM set_config('app.current_operation','operations.inventory.receipts.update',true);
- BEGIN PERFORM operaciones.recepcion_orden_estado_actualizar('00013503-0000-0000-0000-000000000001',po,'completado','recibida',NULL);
+ result:=operaciones.recepcion_orden_estado_actualizar('00013503-0000-0000-0000-000000000001',po,'completado','recibida',NULL);
+ IF result->>'status'<>'recibida' THEN RAISE EXCEPTION 'Inventory change without write capabilities rejected'; END IF;
+END $$;
+RESET ROLE;
+UPDATE plataforma.user_tenants SET permissions_override='{"administration.purchases.read":false,"administration.purchases.write":false,"catalog.inventory.write":false}'::jsonb
+ WHERE tenant_id='00013502-0000-0000-0000-000000000001';
+SET LOCAL ROLE mastererp_app;
+DO $$ DECLARE caught boolean:=false; po uuid; BEGIN
+ po:=current_setting('qa.po')::uuid;
+ PERFORM set_config('app.current_operation','administracion.documento.orden_compra.estado',true);
+ BEGIN PERFORM administracion.purchase_order_status_set('00013503-0000-0000-0000-000000000001',po,'transito');
  EXCEPTION WHEN insufficient_privilege THEN caught:=true; END;
- IF NOT caught THEN RAISE EXCEPTION 'Read-only user changed receipt status'; END IF;
+ IF NOT caught THEN RAISE EXCEPTION 'User without purchases.read changed status'; END IF;
 END $$;
 ROLLBACK;
