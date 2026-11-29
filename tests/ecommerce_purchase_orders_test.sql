@@ -78,11 +78,11 @@ BEGIN
   AND x->>'moneda'='USD' AND x->>'total'='10' AND x ? 'nodo' AND x ? 'nodo_id' AND x ? 'fecha' AND x ? 'estado_version') THEN
   RAISE EXCEPTION 'Ecommerce listing lacks Compras fields'; END IF;
  IF jsonb_typeof(result->0->'lineas')<>'null' THEN RAISE EXCEPTION 'List must not carry lines'; END IF;
- -- Same keys as the Finance reader (135 purchase_read_filtered).
+ -- Same keys as the Finance reader (135 purchase_read_filtered) plus cost_review (139).
  IF (SELECT array_agg(k ORDER BY k) FROM jsonb_object_keys(result->0) k) IS DISTINCT FROM
   (SELECT array_agg(k ORDER BY k) FROM unnest(ARRAY['id','company_id','version','clase','fecha','numero','serie','proveedor_id','proveedor',
    'origen_id','origen','nodo_id','nodo','moneda','moneda_base','tipo_cambio','cambio_fecha','cambio_fuente','total','total_base',
-   'estado','estado_manual','estado_actualizado_en','estado_version','editable','lineas']) k) THEN
+   'estado','estado_manual','estado_actualizado_en','estado_version','editable','lineas','cost_review']) k) THEN
   RAISE EXCEPTION 'Ecommerce shape drifted from Finance'; END IF;
  -- Keyset pagination.
  result:=ecommerce.purchase_order_list(company,1);
