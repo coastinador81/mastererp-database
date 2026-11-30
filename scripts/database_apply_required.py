@@ -49,6 +49,7 @@ OPERATIONS_PATHS={
 
 def batch_for_paths(requested,paths):
     batch=requested or 'customer'
+    if any(p in ('schema/141_inventory_purchase_receipt_count.sql','schema/143_inventory_receipt_close.sql') for p in paths):return 'inventory_receipts'
     if any(p in ('schema/130_uonify_core_default_binding.sql','tests/uonify_core_default_binding_test.sql') for p in paths):return 'core_binding'
     if any(p in ('schema/121_chief_suggestion_replay_authorization.sql','schema/120_finance_chief_purchase_suggestions.sql','tests/finance_chief_purchase_suggestions_test.sql','schema/114_finance_purchase_suggestions.sql','schema/115_finance_purchase_suggestion_commands.sql','tests/finance_purchase_suggestions_test.sql','schema/132_purchase_suggestion_order_status.sql','schema/133_purchase_order_manual_status.sql','tests/purchase_order_manual_status_test.sql','schema/134_purchase_order_status_listing.sql','tests/purchase_order_status_listing_test.sql','schema/135_unify_purchase_order_status.sql','tests/purchase_order_status_unification_test.sql','schema/136_purchase_order_status_open_write.sql','schema/137_purchase_suggestion_open_write.sql','schema/138_ecommerce_purchase_orders.sql','tests/ecommerce_purchase_orders_test.sql','schema/139_ecommerce_purchase_cost_review.sql','tests/ecommerce_purchase_cost_review_test.sql') for p in paths):return 'purchase_suggestions'
     if any(p in ('schema/105_storefront_original_presentation.sql','tests/storefront_original_presentation_test.sql') for p in paths):return 'original_presentation'
@@ -84,7 +85,7 @@ if __name__=='__main__':
         if before=='0'*40:raise ValueError('Initial push requires explicit reviewed batch')
         paths=subprocess.check_output(['git','diff','--name-only',before,os.environ['GITHUB_SHA']],text=True).splitlines()
         batch=batch_for_paths(batch,paths)
-    if batch not in ('customer','sales','operations','catalog','supplier','installation','original_presentation','purchase_suggestions','core_binding'):raise ValueError('Unknown migration batch')
+    if batch not in ('customer','sales','operations','catalog','supplier','installation','original_presentation','purchase_suggestions','core_binding','inventory_receipts'):raise ValueError('Unknown migration batch')
     with open(os.environ['GITHUB_OUTPUT'],'a',encoding='utf-8') as out:
         out.write('required='+value+'\n'+'batch='+batch+'\n')
     print('Database apply required: '+value)

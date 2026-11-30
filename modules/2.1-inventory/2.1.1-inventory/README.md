@@ -22,6 +22,6 @@ cantidades esperadas ni costos. Al guardar compara cada cantidad recibida con
 la orden y muestra diferencias por línea. El operador puede corregirlas tras
 verificar físicamente y volver a comparar. Iniciar el conteo requiere
 `catalog.inventory.write` en el nodo asociado y mueve la orden de `transito` a
-`recepcion`. Adjuntar facturas y modificar existencias siguen pendientes.
+`recepcion`. La factura se adjunta en S3 privado mediante el API de Finanzas. El cierre marca la orden como `completada` si conteo y orden coinciden o `incompleta` si persisten diferencias; no contabiliza existencias ni crea movimientos de stock.
 
 Validaciones: estructura local mediante scripts/validate_structure.py. Pendientes: contratos específicos, responsable nominal y pruebas funcionales antes de habilitar esta capacidad.

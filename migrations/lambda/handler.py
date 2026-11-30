@@ -402,7 +402,7 @@ def lambda_handler(event, context):
             return configure_payments(connection, event, context)
         finally:
             connection.close()
-    if event.get("action", "apply_model") not in ("apply_model", "apply_purchase_suggestions_model", "validate_purchase_suggestions_candidate", "apply_core_binding_model", "validate_core_binding_candidate", "validate_common_party_code_candidate", "validate_customer_admin_candidate", "apply_operations_model", "validate_operations_candidate", "apply_catalog_model", "validate_catalog_candidate", "apply_supplier_model", "validate_supplier_candidate", "apply_installation_model", "validate_installation_candidate", "apply_original_presentation_model", "validate_original_presentation_candidate"):
+    if event.get("action", "apply_model") not in ("apply_model", "apply_purchase_suggestions_model", "validate_purchase_suggestions_candidate", "apply_core_binding_model", "validate_core_binding_candidate", "validate_common_party_code_candidate", "validate_customer_admin_candidate", "apply_operations_model", "validate_operations_candidate", "apply_catalog_model", "validate_catalog_candidate", "apply_supplier_model", "validate_supplier_candidate", "apply_installation_model", "validate_installation_candidate", "apply_original_presentation_model", "validate_original_presentation_candidate", "apply_inventory_receipts_model", "validate_inventory_receipts_candidate"):
         connection.close()
         raise ValueError("Unsupported migration action")
     phase = "lock"
@@ -426,12 +426,16 @@ def lambda_handler(event, context):
     catalog = event.get("action") in ("apply_catalog_model", "validate_catalog_candidate")
     installation = event.get("action") in ("apply_installation_model", "validate_installation_candidate")
     original_presentation = event.get("action") in ("apply_original_presentation_model", "validate_original_presentation_candidate")
+    inventory_receipts = event.get("action") in ("apply_inventory_receipts_model", "validate_inventory_receipts_candidate")
     installation_schema = ("102_installation_resource_sets.sql","103_installation_plan_guards.sql","104_installation_control_access.sql","106_installation_deployment_runs.sql","107_deployment_plan_supersession.sql","108_deployment_run_superseded_status.sql","109_no_mutation_adoption_completion.sql","110_control_plane_service_access.sql","140_control_plane_customer_creation.sql","142_tenant_owner_assignment.sql")
-    selected_schema = installation_schema if installation else ("071_catalog_product_relations.sql","072_catalog_pagination.sql","073_catalog_inventory_product_visibility.sql","074_storefront_nodes_variants.sql","075_canonical_exchange_rates.sql","076_company_fiscal_frontend_context.sql","077_company_fiscal_profile.sql","079_inventory_product_category.sql","080_inventory_product_preferred_supplier.sql","081_storefront_zero_inventory_visibility.sql","082_catalog_product_preferred_supplier_listing.sql","083_storefront_customer_identity_reclaim.sql") if catalog else applied_schema[1:] if operations else applied_schema[:1]
+    inventory_receipt_schema = ("141_inventory_purchase_receipt_count.sql", "143_inventory_receipt_close.sql")
+    selected_schema = inventory_receipt_schema if inventory_receipts else installation_schema if installation else ("071_catalog_product_relations.sql","072_catalog_pagination.sql","073_catalog_inventory_product_visibility.sql","074_storefront_nodes_variants.sql","075_canonical_exchange_rates.sql","076_company_fiscal_frontend_context.sql","077_company_fiscal_profile.sql","079_inventory_product_category.sql","080_inventory_product_preferred_supplier.sql","081_storefront_zero_inventory_visibility.sql","082_catalog_product_preferred_supplier_listing.sql","083_storefront_customer_identity_reclaim.sql") if catalog else applied_schema[1:] if operations else applied_schema[:1]
     selected_tests = (("catalog_products_test.sql","catalog_brands_suppliers_test.sql","catalog_product_relations_test.sql","catalog_pagination_test.sql","catalog_inventory_product_visibility_test.sql","storefront_customer_identity_test.sql","storefront_customer_reclaim_test.sql","canonical_exchange_rates_test.sql","frontend_context_test.sql","company_fiscal_profile_test.sql") if catalog else ("operations_orders_test.sql", "operations_fulfillment_ecommerce_test.sql",
                        "storefront_store_payment_methods_test.sql", "operations_order_returns_test.sql",
                        "finance_payment_reference_conflicts_test.sql", "checkout_payment_reference_uniqueness_test.sql", "storefront_delivery_quotes_test.sql", "operations_route_archive_test.sql", "storefront_pickup_test.sql", "delivery_method_restore_test.sql", "nexus_shipping_provider_enforcement_test.sql", "nexus_provider_onboarding_test.sql") if operations else ("installation_profiles_test.sql", "control_plane_service_access_test.sql", "control_plane_customer_creation_test.sql") if installation else
         ("operations_preparation_flow_test.sql", "operations_orders_test.sql", "operations_fulfillment_ecommerce_test.sql", "storefront_store_payment_methods_test.sql", "storefront_customer_payment_methods_test.sql", "customer_legacy_contact_test.sql", "customer_administration_test.sql", "common_party_code_test.sql", "administration_parties_test.sql", "party_details_test.sql", "catalog_brands_suppliers_test.sql"))
+    if inventory_receipts:
+        selected_tests = ()
     if original_presentation:
         selected_schema = ("105_storefront_original_presentation.sql",)
         selected_tests = ("storefront_original_presentation_test.sql",)
@@ -460,7 +464,7 @@ def lambda_handler(event, context):
                 run_rollback_fixture(connection, sql_dir / filename)
         finally:
             connection.run("ROLLBACK")
-        if event.get("action") in ("validate_purchase_suggestions_candidate", "validate_common_party_code_candidate", "validate_customer_admin_candidate", "validate_operations_candidate", "validate_catalog_candidate", "validate_supplier_candidate", "validate_installation_candidate", "validate_original_presentation_candidate"):
+        if event.get("action") in ("validate_purchase_suggestions_candidate", "validate_common_party_code_candidate", "validate_customer_admin_candidate", "validate_operations_candidate", "validate_catalog_candidate", "validate_supplier_candidate", "validate_installation_candidate", "validate_original_presentation_candidate", "validate_inventory_receipts_candidate"):
             return {"status":"succeeded","tests":"passed","validation_only":True,
                     "committed_passes":0,"files_applied":list(selected_schema),
                     "schemas":[],"table_count":None,"correlation_id":correlation_id}
