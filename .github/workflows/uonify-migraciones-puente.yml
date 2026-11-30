@@ -46,7 +46,10 @@ jobs:
       # dev justo antes del puente: las 140 migraciones, de la 001 a la 143, con huella d0d768cec2a4….
       # Desde el ancla, la guarda mira la historia de dev commit a commit y las reglas revisan todo lo
       # añadido. Mover el ancla es cambiar este fichero, con su PR y su revisión.
-      ANCLA: dadbf38e080e765dff3f0907520271c2afe4d88f
+      # Recuperación revisada: 9b4188a conserva la cadena completa hasta 147. El
+      # historial anterior incluye el alta accidental y posterior renombre de
+      # 145_admin_customer_access.sql; no se vuelve a aceptar como baseline.
+      ANCLA: 9b4188a4dcea033fd7dde11993c1a31f243835c2
     outputs:
       ficheros: ${{ steps.paquete.outputs.ficheros }}
       ultima: ${{ steps.paquete.outputs.ultima }}
