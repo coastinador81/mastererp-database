@@ -5,6 +5,7 @@ from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
 ACCOUNT = "277352717693"
 CAPABILITY = "installation.control"
+GLOBAL_CAPABILITY = "customer.create"
 ARN = re.compile(r"^arn:aws:iam::277352717693:role/uonify/uonify-dev-backend-[A-Za-z0-9+=,.@_-]+$")
 APPROVAL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{7,199}$")
 
@@ -19,8 +20,8 @@ def service_identity(principal_arn):
 
 def _contract(event):
     operation = event.get("operation")
-    if operation not in ("inspect", "apply", "revoke"):
-        raise ValueError("inspect, apply or revoke operation required")
+    if operation not in ("inspect", "apply", "revoke", "apply_customer_create", "revoke_customer_create"):
+        raise ValueError("supported control-plane grant operation required")
     try:
         tenant_id = str(UUID(str(event.get("tenant_id", ""))))
     except (ValueError, TypeError, AttributeError):
@@ -70,10 +71,14 @@ def manage(connection, event, context):
             "SELECT id,status,principal_arn FROM plataforma.control_plane_principals WHERE actor_user_id=:actor OR principal_arn=:arn",
             actor=actor, arn=principal_arn)
         grants = []
+        global_grants = []
         if principals:
             grants = connection.run(
                 "SELECT status,capability FROM plataforma.control_plane_tenant_grants WHERE principal_id=:principal AND tenant_id=:tenant",
                 principal=str(principals[0][0]), tenant=tenant)
+            global_grants = connection.run(
+                "SELECT status,capability FROM plataforma.control_plane_global_grants WHERE principal_id=:principal",
+                principal=str(principals[0][0]))
         if users and (len(users) != 1 or str(users[0][0]) != email or users[0][2] != "service" or users[0][3] is not None):
             raise ValueError("Existing service identity differs; preserved unchanged")
         if memberships and (len(memberships) != 1 or str(memberships[0][1]) != role or memberships[0][3] != {}):
@@ -82,10 +87,31 @@ def manage(connection, event, context):
             raise ValueError("Existing service principal differs; preserved unchanged")
         if grants and (len(grants) != 1 or grants[0][1] != CAPABILITY):
             raise ValueError("Existing tenant grant differs; preserved unchanged")
+        if global_grants and (len(global_grants) != 1 or global_grants[0][1] != GLOBAL_CAPABILITY):
+            raise ValueError("Existing global grant differs; preserved unchanged")
         active = bool(users and users[0][1] == "active" and memberships and memberships[0][2] == "active"
                       and principals and principals[0][1] == "ACTIVE" and grants and grants[0][0] == "ACTIVE")
         state = _grant_state(active, users, memberships, principals, grants)
-        if operation == "apply" and not active:
+        global_active = bool(active and global_grants and global_grants[0][0] == "ACTIVE")
+        if operation == "apply_customer_create":
+            if not active:
+                raise ValueError("Active tenant control grant required before global grant")
+            if not global_active:
+                connection.run("""INSERT INTO plataforma.control_plane_global_grants(principal_id,capability,status)
+                    VALUES(:principal,:capability,'ACTIVE') ON CONFLICT(principal_id,capability)
+                    DO UPDATE SET status='ACTIVE',updated_at=transaction_timestamp()""",
+                    principal=str(principals[0][0]), capability=GLOBAL_CAPABILITY)
+                changed = True
+            state = "active"
+        elif operation == "revoke_customer_create":
+            if global_active:
+                connection.run("""UPDATE plataforma.control_plane_global_grants
+                    SET status='REVOKED',updated_at=transaction_timestamp()
+                    WHERE principal_id=:principal AND capability=:capability""",
+                    principal=str(principals[0][0]), capability=GLOBAL_CAPABILITY)
+                changed = True
+            state = "revoked" if global_grants else "absent"
+        elif operation == "apply" and not active:
             connection.run("""INSERT INTO plataforma.users(id,email,display_name,status,identity_provider)
                 VALUES(:actor,CAST(:email AS citext),'Uonify control plane','active','service')
                 ON CONFLICT(id) DO UPDATE SET status='active',updated_at=transaction_timestamp()""",
@@ -111,15 +137,17 @@ def manage(connection, event, context):
             changed = True
             state = "revoked"
         if changed:
-            action = "control_plane.grant.provisioned" if operation == "apply" else "control_plane.grant.revoked"
+            provisioned = operation in ("apply", "apply_customer_create")
+            action = "control_plane.grant.provisioned" if provisioned else "control_plane.grant.revoked"
+            audited_capability = GLOBAL_CAPABILITY if "customer_create" in operation else CAPABILITY
             connection.run("""INSERT INTO auditoria.events(tenant_id,actor_user_id,module_code,entity_type,entity_id,action,correlation_id,metadata)
                 VALUES(:tenant,:actor,'1.1-tenant-onboarding','control_plane_principal',:actor,:action,:correlation,
                 jsonb_build_object('capability',:capability,'approval_reference',:approval,'principal_arn_sha256',:digest))""",
-                tenant=tenant, actor=actor, action=action, correlation=correlation, capability=CAPABILITY,
+                tenant=tenant, actor=actor, action=action, correlation=correlation, capability=audited_capability,
                 approval=approval, digest=hashlib.sha256(principal_arn.encode("utf-8")).hexdigest())
         connection.run("COMMIT" if changed else "ROLLBACK")
         return {"status": "succeeded", "operation": operation, "changed": changed,
-                "tenant_id": tenant, "capability": CAPABILITY, "grant": state,
+                "tenant_id": tenant, "capability": GLOBAL_CAPABILITY if "customer_create" in operation else CAPABILITY, "grant": state,
                 "correlation_id": correlation}
     except Exception:
         connection.run("ROLLBACK")
