@@ -142,7 +142,9 @@ def manage(connection, event, context):
             audited_capability = GLOBAL_CAPABILITY if "customer_create" in operation else CAPABILITY
             connection.run("""INSERT INTO auditoria.events(tenant_id,actor_user_id,module_code,entity_type,entity_id,action,correlation_id,metadata)
                 VALUES(:tenant,:actor,'1.1-tenant-onboarding','control_plane_principal',:actor,:action,:correlation,
-                jsonb_build_object('capability',:capability,'approval_reference',:approval,'principal_arn_sha256',:digest))""",
+                jsonb_build_object('capability',CAST(:capability AS text),
+                'approval_reference',CAST(:approval AS text),
+                'principal_arn_sha256',CAST(:digest AS text)))""",
                 tenant=tenant, actor=actor, action=action, correlation=correlation, capability=audited_capability,
                 approval=approval, digest=hashlib.sha256(principal_arn.encode("utf-8")).hexdigest())
         connection.run("COMMIT" if changed else "ROLLBACK")
