@@ -12,6 +12,7 @@ OPERATIONS_PATHS={
     'schema/057_operations_orders_search.sql',
     'schema/058_driver_delivery_flow.sql',
     'schema/059_delivery_contract_consistency.sql',
+    'schema/141_inventory_purchase_receipt_count.sql',
     'schema/068_finance_cancelled_payment_trace.sql',
     'schema/069_finance_cancelled_order_refunds.sql',
     'schema/085_finance_payment_reference_conflicts.sql',

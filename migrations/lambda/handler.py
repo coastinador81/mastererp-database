@@ -143,6 +143,7 @@ SCHEMA_FILES = (
     "138_ecommerce_purchase_orders.sql",
     "139_ecommerce_purchase_cost_review.sql",
     "140_control_plane_customer_creation.sql",
+    "141_inventory_purchase_receipt_count.sql",
 )
 CONFIRMED_BASELINE_SCHEMAS = (
     '015_frontend_context.sql',

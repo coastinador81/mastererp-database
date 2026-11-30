@@ -15,4 +15,13 @@ Capa: datos. Dependencias: contexto autenticado, tenant y contratos del padre cu
 
 Estado verificable: PostgreSQL 17.9 desechable, migración repetible y pruebas rollback-only.
 
+La migración 141 añade la sesión de conteo ciego de una orden de compra y sus
+líneas. Guarda número de factura, cantidades esperadas en el servidor y
+cantidades capturadas por el operador; antes de guardar no devuelve las
+cantidades esperadas ni costos. Al guardar compara cada cantidad recibida con
+la orden y muestra diferencias por línea. El operador puede corregirlas tras
+verificar físicamente y volver a comparar. Iniciar el conteo requiere
+`catalog.inventory.write` en el nodo asociado y mueve la orden de `transito` a
+`recepcion`. Adjuntar facturas y modificar existencias siguen pendientes.
+
 Validaciones: estructura local mediante scripts/validate_structure.py. Pendientes: contratos específicos, responsable nominal y pruebas funcionales antes de habilitar esta capacidad.
