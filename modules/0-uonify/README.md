@@ -3,7 +3,7 @@
 Objetivo específico: Canal conversacional y de voz para consultar y coordinar operaciones con los módulos propietarios (`docs/MODULE_REGISTRY.md:7`). Por decisión del dueño (D1, 08-11-2026), `0-uonify` acoge además toda la app de Uonify de https://dev.uonify.com, en `0.2-app`.
 
 Responsabilidad: en database, qué datos de Uonify existen, dónde viven y cómo se cambian sin tocar por accidente la base compartida.
-Estado: reglas escritas. Uonify no tiene SQL propio en la RDS compartida; `0.2-app/migrations` guarda las 140 migraciones de su base propia (D4): 139 en git desde `48bbbfa` (PR #4, 08-11-2026) y la 143 desde `25c7c2f` (PR #9, 10-11-2026).
+Estado: reglas escritas. Uonify no tiene SQL propio en la RDS compartida; `0.2-app/migrations` guarda las migraciones de su base propia (D4): las 139 originales en git desde `48bbbfa` (PR #4, 08-11-2026), la 143 desde `25c7c2f` (PR #9, 10-11-2026) y las que llegaron después; el recuento al día está en el README de `0.2-app`.
 
 ## Contrato y estado de esta capa
 
@@ -199,7 +199,7 @@ Lo común (dónde vive Uonify, qué lanza cada fusión y qué no se toca) está 
 | Ruta | De quién | Estado |
 | --- | --- | --- |
 | `README.md` | Uonify | Reglas de la carpeta (este fichero) |
-| `0.2-app/` | Uonify | Las 140 migraciones de la base propia (D4): 139 desde `48bbbfa` (PR #4) y la 143 desde `25c7c2f` (PR #9). Además, `ci/`, el código del puente de migraciones (plan F1). Ver su README |
+| `0.2-app/` | Uonify | Las migraciones de la base propia (D4): las 139 originales desde `48bbbfa` (PR #4), la 143 desde `25c7c2f` (PR #9) y las posteriores; el recuento al día, en su README. Además, `ci/`, el código del puente de migraciones (plan F1). Ver su README |
 | `screens/conversation/` y `screens/hello-world/` | Equipo | Solo README, sin datos propios. Solo existen en database: ni platform ni infrastructure tienen `0-uonify/screens`. No se tocan; qué hacer con ellas lo decide el dueño con el arquitecto |
 
 ### Uonify en el SQL compartido, hoy
