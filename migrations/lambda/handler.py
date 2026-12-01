@@ -146,6 +146,7 @@ SCHEMA_FILES = (
     "141_inventory_purchase_receipt_count.sql",
     "142_tenant_owner_assignment.sql",
     "143_inventory_receipt_close.sql",
+    "144_confirmed_tenant_owner_registration.sql",
 )
 CONFIRMED_BASELINE_SCHEMAS = (
     '015_frontend_context.sql',
