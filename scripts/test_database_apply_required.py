@@ -10,7 +10,7 @@ class ClassifierTests(unittest.TestCase):
         for path in ('schema/102_installation_resource_sets.sql','schema/103_installation_plan_guards.sql',
                      'schema/104_installation_control_access.sql','schema/106_installation_deployment_runs.sql',
                      'schema/107_deployment_plan_supersession.sql','schema/108_deployment_run_superseded_status.sql',
-                     'schema/109_no_mutation_adoption_completion.sql','schema/110_control_plane_service_access.sql','schema/142_tenant_owner_assignment.sql',
+                     'schema/109_no_mutation_adoption_completion.sql','schema/110_control_plane_service_access.sql','schema/142_tenant_owner_assignment.sql','schema/144_confirmed_tenant_owner_registration.sql',
                      'tests/installation_profiles_test.sql','tests/control_plane_service_access_test.sql'):
             self.assertEqual(batch_for_paths(None,[path]),'installation')
     def test_finance_receipts_use_operations_batch(self):
