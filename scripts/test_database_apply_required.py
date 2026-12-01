@@ -11,7 +11,8 @@ class ClassifierTests(unittest.TestCase):
                      'schema/104_installation_control_access.sql','schema/106_installation_deployment_runs.sql',
                      'schema/107_deployment_plan_supersession.sql','schema/108_deployment_run_superseded_status.sql',
                      'schema/109_no_mutation_adoption_completion.sql','schema/110_control_plane_service_access.sql','schema/142_tenant_owner_assignment.sql','schema/144_confirmed_tenant_owner_registration.sql',
-                     'tests/installation_profiles_test.sql','tests/control_plane_service_access_test.sql'):
+                     'schema/145_frontend_context_company_visibility.sql','tests/installation_profiles_test.sql',
+                     'tests/control_plane_service_access_test.sql','tests/frontend_context_test.sql'):
             self.assertEqual(batch_for_paths(None,[path]),'installation')
     def test_finance_receipts_use_operations_batch(self):
         self.assertEqual(batch_for_paths(None,['schema/055_finance_receipts_history.sql']),'operations')
@@ -42,7 +43,6 @@ class ClassifierTests(unittest.TestCase):
         self.assertEqual(batch_for_paths(None,['schema/081_storefront_zero_inventory_visibility.sql']),'catalog')
         self.assertEqual(batch_for_paths(None,['schema/083_storefront_customer_identity_reclaim.sql']),'catalog')
         self.assertEqual(batch_for_paths(None,['schema/101_effective_module_catalog.sql']),'catalog')
-        self.assertEqual(batch_for_paths(None,['tests/frontend_context_test.sql']),'catalog')
         self.assertEqual(batch_for_paths(None,['tests/company_fiscal_profile_test.sql']),'catalog')
     def test_purchase_suggestions_have_an_isolated_batch(self):
         for path in ('schema/114_finance_purchase_suggestions.sql','schema/115_finance_purchase_suggestion_commands.sql','tests/finance_purchase_suggestions_test.sql'):

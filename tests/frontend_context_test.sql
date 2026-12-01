@@ -7,7 +7,7 @@ INSERT INTO plataforma.users(id,email,display_name) VALUES('00008001-0000-0000-0
 INSERT INTO plataforma.tenants(id,code,slug,name,status) VALUES('00008002-0000-0000-0000-000000000015','qa-frontend-context','qa-frontend-context','Frontend context test','active');
 INSERT INTO plataforma.user_tenants(tenant_id,user_id,role_id,status) VALUES('00008002-0000-0000-0000-000000000015','00008001-0000-0000-0000-000000000015','00008000-0000-0000-0000-000000000015','active');
 INSERT INTO plataforma.tenant_modules(tenant_id,module_id,status)
- SELECT '00008002-0000-0000-0000-000000000015',id,'active' FROM plataforma.modules WHERE code='erp.finance';
+ SELECT '00008002-0000-0000-0000-000000000015',id,'active' FROM plataforma.modules WHERE code='digital_sales.ecommerce';
 INSERT INTO organizacion.companies(id,tenant_id,legal_name,trade_name,country_code,tax_identifier,base_currency_code,timezone,settings)
  VALUES('00008003-0000-0000-0000-000000000015','00008002-0000-0000-0000-000000000015','Frontend context company legal','Frontend company','VE','J-12345678-9','USD','America/Caracas',
  '{"fiscal":{"address":"Av. Principal","phone":"0212-5550000","email":"facturas@example.invalid"},"branding":{"logoUrl":"https://example.invalid/logo.png","primaryColor":"#123456"},"secret":"must-not-leak"}');
@@ -18,9 +18,9 @@ DO $$ DECLARE c jsonb; rejected boolean:=false; BEGIN
  c:=plataforma.current_frontend_context();
  IF jsonb_array_length(c->'companies')<>1 OR NOT(c->'permissions' ? 'administration.parties.read')
  OR c->'permissions' ? 'administration.parties.write' THEN RAISE EXCEPTION 'Wrong context'; END IF;
- IF NOT(c->'modules' ? 'erp.finance')
+ IF NOT(c->'modules' ? 'digital_sales.ecommerce') OR c->'modules' ? 'erp.finance'
  OR NOT EXISTS(SELECT 1 FROM jsonb_array_elements(c->'module_catalog') item
-   WHERE item->>'code'='erp.finance' AND item->>'status'='available')
+   WHERE item->>'code'='digital_sales.ecommerce' AND item->>'status'='available')
  OR EXISTS(SELECT 1 FROM jsonb_array_elements(c->'module_catalog') item
    WHERE item->>'code'='erp.inventory' AND item->>'status' NOT IN ('not_acquired','available'))
  THEN RAISE EXCEPTION 'Wrong effective module catalog'; END IF;
