@@ -130,6 +130,7 @@ SCHEMA_FILES = (
     "145_frontend_context_company_visibility.sql",
     "146_frontend_context_company_projection.sql",
     "147_frontend_context_company_locale.sql",
+    "148_nexus_provider_connection_read.sql",
 )
 CONFIRMED_BASELINE_SCHEMAS = (
     '015_frontend_context.sql',

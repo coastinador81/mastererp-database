@@ -5,7 +5,9 @@ DO $$ BEGIN
  OR to_regprocedure('integraciones.proveedor_onboarding_accion(uuid,uuid,bigint,text)') IS NULL
  OR to_regprocedure('integraciones.proveedor_onboarding_resolver(uuid,text)') IS NULL
  OR to_regprocedure('integraciones.proveedor_onboarding_completar(uuid,text,text,boolean,boolean,boolean,integer)') IS NULL
- OR to_regprocedure('integraciones.proveedor_onboarding_evento(text,text,text,timestamp with time zone,boolean,boolean,boolean,integer)') IS NULL THEN
+ OR to_regprocedure('integraciones.proveedor_onboarding_evento(text,text,text,timestamp with time zone,boolean,boolean,boolean,integer)') IS NULL
+ OR to_regprocedure('integraciones.proveedor_conexion_actual(uuid,text)') IS NULL
+ OR to_regprocedure('integraciones.proveedor_conexion_reanudar(uuid,text,text,timestamp with time zone,text)') IS NULL THEN
   RAISE EXCEPTION 'Missing NEXUS provider onboarding contract';END IF;
  IF has_table_privilege('mastererp_app','integraciones.proveedor_onboardings','SELECT,INSERT,UPDATE,DELETE') THEN
   RAISE EXCEPTION 'Direct provider onboarding table access leaked';END IF;
@@ -32,7 +34,7 @@ SELECT set_config('app.current_user_id','00011200-0000-4000-8000-000000000001',t
  set_config('app.current_operation','integrations.provider_onboarding.start',true),
  set_config('app.correlation_id','00011200-0000-4000-8000-000000000004',true);
 SET LOCAL ROLE mastererp_app;
-DO $$ DECLARE first jsonb;replayed jsonb;action jsonb;company jsonb;BEGIN
+DO $$ DECLARE first jsonb;replayed jsonb;action jsonb;company jsonb;resumed jsonb;BEGIN
  first:=integraciones.proveedor_onboarding_iniciar('00011200-0000-4000-8000-000000000003',
   'STRIPE','CREATE_NEW',repeat('a',64),transaction_timestamp()+interval '15 minutes','nexus-onboarding-fixture');
  replayed:=integraciones.proveedor_onboarding_iniciar('00011200-0000-4000-8000-000000000003',
@@ -50,19 +52,24 @@ DO $$ DECLARE first jsonb;replayed jsonb;action jsonb;company jsonb;BEGIN
  action:=integraciones.proveedor_onboarding_accion('00011200-0000-4000-8000-000000000003',
   (first->>'attempt_id')::uuid,1,'acct_portugal_fixture');
  IF (action->>'version')::bigint<>2 THEN RAISE EXCEPTION 'Action replay was not idempotent';END IF;
+ PERFORM set_config('app.current_operation','integrations.provider_connection.resume',true);
+ resumed:=integraciones.proveedor_conexion_reanudar('00011200-0000-4000-8000-000000000003','STRIPE',
+  repeat('c',64),transaction_timestamp()+interval '15 minutes','nexus-resume-fixture');
+ IF resumed->>'provider_account_ref'<>'acct_portugal_fixture' OR (resumed->>'version')::bigint<>3 THEN
+  RAISE EXCEPTION 'Provider connection resume did not reuse the account';END IF;
 END $$;
-DO $$ DECLARE resolved jsonb;completed jsonb;event_result jsonb;BEGIN
+DO $$ DECLARE resolved jsonb;completed jsonb;event_result jsonb;connection_status jsonb;BEGIN
  PERFORM set_config('app.current_operation','integrations.provider_onboarding.complete',true);
- resolved:=integraciones.proveedor_onboarding_resolver('00011200-0000-4000-8000-000000000003',repeat('a',64));
+ resolved:=integraciones.proveedor_onboarding_resolver('00011200-0000-4000-8000-000000000003',repeat('c',64));
  IF resolved->>'setup_mode'<>'CREATE_NEW' OR resolved->>'provider_account_ref'<>'acct_portugal_fixture' THEN
   RAISE EXCEPTION 'Onboarding state resolution failed';END IF;
  completed:=integraciones.proveedor_onboarding_completar('00011200-0000-4000-8000-000000000003',
-  repeat('a',64),'acct_portugal_fixture',true,true,true,0);
- IF completed->>'status'<>'CONNECTED' OR (completed->>'version')::bigint<>3 THEN
+  repeat('c',64),'acct_portugal_fixture',true,true,true,0);
+ IF completed->>'status'<>'CONNECTED' OR (completed->>'version')::bigint<>4 THEN
   RAISE EXCEPTION 'Onboarding completion failed';END IF;
  completed:=integraciones.proveedor_onboarding_completar('00011200-0000-4000-8000-000000000003',
-  repeat('a',64),'acct_portugal_fixture',true,true,true,0);
- IF (completed->>'version')::bigint<>3 THEN RAISE EXCEPTION 'Completion replay was not idempotent';END IF;
+  repeat('c',64),'acct_portugal_fixture',true,true,true,0);
+ IF (completed->>'version')::bigint<>4 THEN RAISE EXCEPTION 'Completion replay was not idempotent';END IF;
  PERFORM set_config('app.current_operation','integrations.provider_onboarding.webhook',true);
  event_result:=integraciones.proveedor_onboarding_evento('acct_portugal_fixture','evt_nexus_fixture_0001',
   'account.updated',transaction_timestamp(),true,true,true,0);
@@ -71,8 +78,13 @@ DO $$ DECLARE resolved jsonb;completed jsonb;event_result jsonb;BEGIN
   'account.updated',transaction_timestamp(),false,false,false,2);
  IF (event_result->>'duplicate_or_stale')::boolean IS NOT TRUE THEN RAISE EXCEPTION 'Event replay was applied';END IF;
  PERFORM set_config('app.current_operation','integrations.provider_onboarding.complete',true);
- resolved:=integraciones.proveedor_onboarding_resolver('00011200-0000-4000-8000-000000000003',repeat('a',64));
+ resolved:=integraciones.proveedor_onboarding_resolver('00011200-0000-4000-8000-000000000003',repeat('c',64));
  IF resolved->>'status'<>'CONNECTED' OR (resolved->>'charges_enabled')::boolean IS NOT TRUE THEN
   RAISE EXCEPTION 'Duplicate webhook changed provider state';END IF;
+ PERFORM set_config('app.current_operation','integrations.provider_connection.read',true);
+ connection_status:=integraciones.proveedor_conexion_actual('00011200-0000-4000-8000-000000000003','STRIPE');
+ IF connection_status->>'status'<>'CONNECTED' OR connection_status->>'account_last4'<>'ture'
+ OR connection_status ? 'provider_account_ref' THEN
+  RAISE EXCEPTION 'Provider connection projection is invalid';END IF;
 END $$;
 ROLLBACK;
