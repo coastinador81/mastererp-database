@@ -35,8 +35,10 @@ BEGIN
  INSERT INTO plataforma.customer_installations(tenant_id,installation_ref,environment,region,foundation_version,source_release)
  VALUES(tenant,'owner-api-write','DEV','eu-west-1','1.0.0','test');
  INSERT INTO plataforma.deployment_runs(tenant_id,plan_id,attempt,status,operation_mode,idempotency_key,
-  plan_sha256,requested_by,receipt) VALUES(tenant,plan,1,'QUEUED','CREATE_NEW','portugal-create-1',
-  plan_hash,actor,'{"schema_version":"deployment-receipt-v1"}') RETURNING id INTO deployment_run;
+  plan_sha256,requested_by,receipt) VALUES(tenant,plan,1,'QUEUED','ADOPT_EXISTING','portugal-adopt-1',
+  plan_hash,actor,'{"schema_version":"deployment-receipt-v1","adoption_review":{"strategy":"NO_MUTATION"},
+  "steps":[{"code":"DISCOVERY_COMPLETED","status":"SUCCEEDED"},{"code":"COMPARISON_REVIEWED","status":"SUCCEEDED"},
+  {"code":"NO_MUTATION_CONFIRMED","status":"SUCCEEDED"}]}') RETURNING id INTO deployment_run;
  IF deployment_run IS NULL THEN RAISE EXCEPTION 'Deployment run was not created'; END IF;
  BEGIN INSERT INTO plataforma.deployment_runs(tenant_id,plan_id,attempt,status,operation_mode,idempotency_key,
   plan_sha256,requested_by) VALUES(tenant,plan,2,'QUEUED','CREATE_NEW','portugal-create-2',
