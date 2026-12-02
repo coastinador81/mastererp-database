@@ -7,7 +7,9 @@ DO $$ BEGIN
  OR to_regprocedure('integraciones.proveedor_onboarding_completar(uuid,text,text,boolean,boolean,boolean,integer)') IS NULL
  OR to_regprocedure('integraciones.proveedor_onboarding_evento(text,text,text,timestamp with time zone,boolean,boolean,boolean,integer)') IS NULL
  OR to_regprocedure('integraciones.proveedor_conexion_actual(uuid,text)') IS NULL
- OR to_regprocedure('integraciones.proveedor_conexion_reanudar(uuid,text,text,timestamp with time zone,text)') IS NULL THEN
+ OR to_regprocedure('integraciones.proveedor_conexion_reanudar(uuid,text,text,timestamp with time zone,text)') IS NULL
+ OR to_regprocedure('integraciones.proveedor_conexion_desconexion_contexto(uuid,text)') IS NULL
+ OR to_regprocedure('integraciones.proveedor_conexion_desconectar(uuid,text,bigint,text)') IS NULL THEN
   RAISE EXCEPTION 'Missing NEXUS provider onboarding contract';END IF;
  IF has_table_privilege('mastererp_app','integraciones.proveedor_onboardings','SELECT,INSERT,UPDATE,DELETE') THEN
   RAISE EXCEPTION 'Direct provider onboarding table access leaked';END IF;
@@ -58,7 +60,8 @@ DO $$ DECLARE first jsonb;replayed jsonb;action jsonb;company jsonb;resumed json
  IF resumed->>'provider_account_ref'<>'acct_portugal_fixture' OR (resumed->>'version')::bigint<>3 THEN
   RAISE EXCEPTION 'Provider connection resume did not reuse the account';END IF;
 END $$;
-DO $$ DECLARE resolved jsonb;completed jsonb;event_result jsonb;connection_status jsonb;BEGIN
+DO $$ DECLARE resolved jsonb;completed jsonb;event_result jsonb;connection_status jsonb;
+ disconnect_context jsonb;disconnected jsonb;BEGIN
  PERFORM set_config('app.current_operation','integrations.provider_onboarding.complete',true);
  resolved:=integraciones.proveedor_onboarding_resolver('00011200-0000-4000-8000-000000000003',repeat('c',64));
  IF resolved->>'setup_mode'<>'CREATE_NEW' OR resolved->>'provider_account_ref'<>'acct_portugal_fixture' THEN
@@ -86,5 +89,26 @@ DO $$ DECLARE resolved jsonb;completed jsonb;event_result jsonb;connection_statu
  IF connection_status->>'status'<>'CONNECTED' OR connection_status->>'account_last4'<>'ture'
  OR connection_status ? 'provider_account_ref' THEN
   RAISE EXCEPTION 'Provider connection projection is invalid';END IF;
+ PERFORM set_config('app.current_operation','integrations.provider_connection.disconnect',true);
+ disconnect_context:=integraciones.proveedor_conexion_desconexion_contexto(
+  '00011200-0000-4000-8000-000000000003','STRIPE');
+ IF disconnect_context->>'provider_account_ref'<>'acct_portugal_fixture'
+ OR disconnect_context->>'setup_mode'<>'CREATE_NEW' THEN
+  RAISE EXCEPTION 'Provider disconnect context is invalid';END IF;
+ disconnected:=integraciones.proveedor_conexion_desconectar('00011200-0000-4000-8000-000000000003',
+  'STRIPE',(disconnect_context->>'version')::bigint,'nexus-disconnect-fixture');
+ IF disconnected->>'status'<>'DISCONNECTED' THEN RAISE EXCEPTION 'Provider was not disconnected';END IF;
+ disconnected:=integraciones.proveedor_conexion_desconectar('00011200-0000-4000-8000-000000000003',
+  'STRIPE',(disconnect_context->>'version')::bigint,'nexus-disconnect-fixture');
+ IF disconnected->>'status'<>'DISCONNECTED' THEN RAISE EXCEPTION 'Disconnect replay failed';END IF;
+ PERFORM set_config('app.current_operation','integrations.provider_onboarding.webhook',true);
+ event_result:=integraciones.proveedor_onboarding_evento('acct_portugal_fixture','evt_nexus_fixture_0002',
+  'account.updated',transaction_timestamp(),true,true,true,0);
+ IF (event_result->>'ignored_disconnected')::boolean IS NOT TRUE THEN
+  RAISE EXCEPTION 'Webhook reactivated a disconnected provider';END IF;
+ PERFORM set_config('app.current_operation','integrations.provider_connection.read',true);
+ connection_status:=integraciones.proveedor_conexion_actual('00011200-0000-4000-8000-000000000003','STRIPE');
+ IF connection_status->>'status'<>'DISCONNECTED' OR (connection_status->>'charges_enabled')::boolean THEN
+  RAISE EXCEPTION 'Disconnected provider projection is invalid';END IF;
 END $$;
 ROLLBACK;
