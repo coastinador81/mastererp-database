@@ -16,6 +16,8 @@ SELECT set_config('app.current_user_id','00008001-0000-0000-0000-000000000015',t
 DO $$ DECLARE c jsonb; rejected boolean:=false; BEGIN
  IF current_user<>'mastererp_app' THEN RAISE EXCEPTION 'Wrong effective role'; END IF;
  c:=plataforma.current_frontend_context();
+ IF plataforma.current_tenant_company_context() IS DISTINCT FROM c->'companies'
+ THEN RAISE EXCEPTION 'Company projection mismatch'; END IF;
  IF jsonb_array_length(c->'companies')<>1 OR NOT(c->'permissions' ? 'administration.parties.read')
  OR c->'permissions' ? 'administration.parties.write' THEN RAISE EXCEPTION 'Wrong context'; END IF;
  IF NOT(c->'modules' ? 'digital_sales.ecommerce') OR c->'modules' ? 'erp.finance'
