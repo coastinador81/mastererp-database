@@ -120,6 +120,20 @@ jobs:
           jq '{status,tests,phase,file,sqlstate,constraint,candidate_message,committed_passes,validation_only,schema_sha256,effective_role}' response.json
           jq -e '.status == "succeeded" and .tests == "passed"' response.json >/dev/null
           jq '{status,files_applied,schemas,table_count,tests,correlation_id}' response.json
+          if [ "$APPLY_MODEL" != 'true' ]; then
+            echo '::warning::Modelo validado pero NO aplicado en DEV. Ejecuta este workflow manualmente con apply_model=true y el mismo batch.'
+            {
+              echo '## Validación correcta; aplicación pendiente'
+              echo
+              echo "El lote \`$BATCH\` no modificó RDS. Ejecútalo con \`apply_model=true\` antes de considerar completa la entrega."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            {
+              echo '## Modelo aplicado en DEV'
+              echo
+              echo "El lote \`$BATCH\` fue aplicado y sus pruebas finalizaron correctamente."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
           echo 'Schemas:'
           jq -r '.schemas[]' response.json
           echo 'Table count:'
