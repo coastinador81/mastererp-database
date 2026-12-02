@@ -48,5 +48,28 @@ BEGIN
  BEGIN INSERT INTO plataforma.company_resource_bindings(tenant_id,company_id,installation_id,resource_set_id,status)
   VALUES(tenant,company,installation,resource_set,'PLANNED'); RAISE EXCEPTION 'Multiple current bindings accepted';
   EXCEPTION WHEN unique_violation THEN NULL; END;
+ BEGIN UPDATE plataforma.customer_installations SET status='ACTIVE' WHERE id=installation;
+  RAISE EXCEPTION 'Incomplete installation was activated'; EXCEPTION WHEN check_violation THEN NULL; END;
+ INSERT INTO plataforma.installation_connections(tenant_id,installation_id,connection_type,status,
+  aws_account_id,aws_region,aws_role_arn,verified_at,verified_by)
+ VALUES(tenant,installation,'AWS','VERIFIED','123456789012','eu-west-1',
+  'arn:aws:iam::123456789012:role/MasterERPProvisioner',now(),actor);
+ INSERT INTO plataforma.installation_connections(tenant_id,installation_id,connection_type,status,
+  github_installation_id,github_owner,verified_at,verified_by)
+ VALUES(tenant,installation,'GITHUB','VERIFIED',123456,'customer-org',now(),actor);
+ INSERT INTO plataforma.installation_repositories(tenant_id,installation_id,repository_type,
+  github_owner,repository_name,status,workflow_verified_at)
+ SELECT tenant,installation,kind,'customer-org','mastererp-'||lower(kind),'READY',now()
+ FROM unnest(ARRAY['PLATFORM','INFRASTRUCTURE','DATABASE','DOCUMENTATION']) kind;
+ INSERT INTO plataforma.installation_validation_evidence(tenant_id,installation_id,evidence_type,
+  status,receipt_ref,checked_at,checked_by)
+ SELECT tenant,installation,kind,'PASSED','receipt:'||lower(kind),now(),actor
+ FROM unnest(ARRAY['FUNCTIONAL','ISOLATION','BACKUP_RESTORE','ACCESS']) kind;
+ UPDATE plataforma.deployment_runs SET status='SUCCEEDED',started_at=now(),finished_at=now() WHERE id=deployment_run;
+ IF NOT COALESCE((plataforma.installation_activation_readiness(installation)->>'ready')::boolean,false) THEN
+  RAISE EXCEPTION 'Complete installation was not ready'; END IF;
+ UPDATE plataforma.customer_installations SET status='ACTIVE' WHERE id=installation;
+ IF (SELECT status FROM plataforma.customer_installations WHERE id=installation)<>'ACTIVE' THEN
+  RAISE EXCEPTION 'Ready installation was not activated'; END IF;
 END $$;
 ROLLBACK;

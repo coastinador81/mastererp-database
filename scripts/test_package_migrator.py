@@ -37,6 +37,7 @@ class PackageMigratorTest(unittest.TestCase):
                 self.assertIn("sql/148_nexus_provider_connection_read.sql", archive.namelist())
                 self.assertIn("sql/149_nexus_provider_connection_disconnect.sql", archive.namelist())
                 self.assertIn("sql/150_ecommerce_payment_provider_publication.sql", archive.namelist())
+                self.assertIn("sql/151_customer_installation_activation_gate.sql", archive.namelist())
                 self.assertIn("sql/frontend_context_test.sql", archive.namelist())
 
     def test_uonify_access_is_packaged(self):
