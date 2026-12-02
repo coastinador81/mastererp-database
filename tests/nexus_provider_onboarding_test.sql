@@ -25,7 +25,8 @@ INSERT INTO plataforma.user_tenants(tenant_id,user_id,role_id,status)
 SELECT '00011200-0000-4000-8000-000000000002','00011200-0000-4000-8000-000000000001',id,'active'
 FROM plataforma.roles WHERE code='tenant.owner';
 INSERT INTO plataforma.tenant_modules(tenant_id,module_id,status)
-SELECT '00011200-0000-4000-8000-000000000002',id,'active' FROM plataforma.modules WHERE code='uonify.core';
+SELECT '00011200-0000-4000-8000-000000000002',id,'active' FROM plataforma.modules
+WHERE code IN('uonify.core','digital_sales.ecommerce');
 INSERT INTO catalogo.monedas(codigo,nombre,decimales) VALUES('NXE','Nexus euro',2) ON CONFLICT DO NOTHING;
 INSERT INTO organizacion.companies(id,tenant_id,legal_name,country_code,base_currency_code,timezone)
 VALUES('00011200-0000-4000-8000-000000000003','00011200-0000-4000-8000-000000000002',
@@ -89,6 +90,11 @@ DO $$ DECLARE resolved jsonb;completed jsonb;event_result jsonb;connection_statu
  IF connection_status->>'status'<>'CONNECTED' OR connection_status->>'account_last4'<>'ture'
  OR connection_status ? 'provider_account_ref' THEN
   RAISE EXCEPTION 'Provider connection projection is invalid';END IF;
+ PERFORM set_config('app.current_operation','digital_sales.ecommerce.read',true);
+ connection_status:=ventas_digitales.proveedores_pago_publicables('00011200-0000-4000-8000-000000000003');
+ IF jsonb_array_length(connection_status)<>1 OR connection_status->0->>'provider_code'<>'stripe'
+ OR (connection_status->0->>'charges_enabled')::boolean IS NOT TRUE THEN
+  RAISE EXCEPTION 'E-commerce provider publication projection is invalid';END IF;
  PERFORM set_config('app.current_operation','integrations.provider_connection.disconnect',true);
  disconnect_context:=integraciones.proveedor_conexion_desconexion_contexto(
   '00011200-0000-4000-8000-000000000003','STRIPE');

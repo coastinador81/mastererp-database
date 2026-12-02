@@ -36,6 +36,7 @@ class PackageMigratorTest(unittest.TestCase):
                 self.assertIn("sql/147_frontend_context_company_locale.sql", archive.namelist())
                 self.assertIn("sql/148_nexus_provider_connection_read.sql", archive.namelist())
                 self.assertIn("sql/149_nexus_provider_connection_disconnect.sql", archive.namelist())
+                self.assertIn("sql/150_ecommerce_payment_provider_publication.sql", archive.namelist())
                 self.assertIn("sql/frontend_context_test.sql", archive.namelist())
 
     def test_uonify_access_is_packaged(self):
@@ -54,6 +55,7 @@ class PackageMigratorTest(unittest.TestCase):
                 self.assertIn("sql/113_nexus_provider_onboarding.sql", names)
                 self.assertIn("sql/118_nexus_provider_onboarding_completion.sql", names)
                 self.assertIn("sql/149_nexus_provider_connection_disconnect.sql", names)
+                self.assertIn("sql/150_ecommerce_payment_provider_publication.sql", names)
                 self.assertIn("sql/nexus_provider_onboarding_test.sql", names)
 
 

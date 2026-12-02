@@ -37,6 +37,7 @@ OPERATIONS_PATHS={
     'schema/118_nexus_provider_onboarding_completion.sql',
     'schema/148_nexus_provider_connection_read.sql',
     'schema/149_nexus_provider_connection_disconnect.sql',
+    'schema/150_ecommerce_payment_provider_publication.sql',
     'tests/operations_fulfillment_ecommerce_test.sql',
     'tests/storefront_store_payment_methods_test.sql',
     'tests/finance_payment_reference_conflicts_test.sql',
