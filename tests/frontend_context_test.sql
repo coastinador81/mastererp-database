@@ -27,6 +27,8 @@ DO $$ DECLARE c jsonb; rejected boolean:=false; BEGIN
    WHERE item->>'code'='erp.inventory' AND item->>'status' NOT IN ('not_acquired','available'))
  THEN RAISE EXCEPTION 'Wrong effective module catalog'; END IF;
  IF c->'companies'->0->>'name'<>'Frontend company'
+ OR c->'companies'->0->>'country_code'<>'VE'
+ OR c->'companies'->0->>'base_currency_code'<>'USD'
  OR c->'companies'->0->>'legal_name'<>'Frontend context company legal'
  OR c->'companies'->0->>'tax_identifier'<>'J-12345678-9'
  OR c->'companies'->0->>'address'<>'Av. Principal'

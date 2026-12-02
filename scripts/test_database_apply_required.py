@@ -11,7 +11,7 @@ class ClassifierTests(unittest.TestCase):
                      'schema/104_installation_control_access.sql','schema/106_installation_deployment_runs.sql',
                      'schema/107_deployment_plan_supersession.sql','schema/108_deployment_run_superseded_status.sql',
                      'schema/109_no_mutation_adoption_completion.sql','schema/110_control_plane_service_access.sql','schema/142_tenant_owner_assignment.sql','schema/144_confirmed_tenant_owner_registration.sql',
-                     'schema/145_frontend_context_company_visibility.sql','schema/146_frontend_context_company_projection.sql',
+                     'schema/145_frontend_context_company_visibility.sql','schema/146_frontend_context_company_projection.sql','schema/147_frontend_context_company_locale.sql',
                      'tests/installation_profiles_test.sql',
                      'tests/control_plane_service_access_test.sql','tests/frontend_context_test.sql'):
             self.assertEqual(batch_for_paths(None,[path]),'installation')

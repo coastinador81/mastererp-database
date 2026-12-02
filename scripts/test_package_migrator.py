@@ -33,6 +33,7 @@ class PackageMigratorTest(unittest.TestCase):
                 self.assertIn("sql/144_confirmed_tenant_owner_registration.sql", archive.namelist())
                 self.assertIn("sql/145_frontend_context_company_visibility.sql", archive.namelist())
                 self.assertIn("sql/146_frontend_context_company_projection.sql", archive.namelist())
+                self.assertIn("sql/147_frontend_context_company_locale.sql", archive.namelist())
                 self.assertIn("sql/frontend_context_test.sql", archive.namelist())
 
     def test_uonify_access_is_packaged(self):

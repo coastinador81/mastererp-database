@@ -58,7 +58,7 @@ def batch_for_paths(requested,paths):
                  'schema/107_deployment_plan_supersession.sql','schema/108_deployment_run_superseded_status.sql',
                  'schema/109_no_mutation_adoption_completion.sql','schema/110_control_plane_service_access.sql',
                  'schema/140_control_plane_customer_creation.sql','schema/142_tenant_owner_assignment.sql','schema/144_confirmed_tenant_owner_registration.sql',
-                 'schema/145_frontend_context_company_visibility.sql','schema/146_frontend_context_company_projection.sql',
+                 'schema/145_frontend_context_company_visibility.sql','schema/146_frontend_context_company_projection.sql','schema/147_frontend_context_company_locale.sql',
                  'tests/installation_profiles_test.sql','tests/frontend_context_test.sql',
                  'tests/control_plane_service_access_test.sql','tests/control_plane_customer_creation_test.sql') for p in paths):return 'installation'
     if any(p in ('schema/078_finance_supplier_codes.sql','schema/112_finance_suppliers_tenant_catalog.sql','tests/finance_supplier_codes_test.sql') for p in paths):return 'supplier'
