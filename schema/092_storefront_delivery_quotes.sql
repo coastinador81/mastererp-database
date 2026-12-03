@@ -128,9 +128,11 @@ BEGIN
   AND publication.metodo_id=p_metodo AND publication.nodo_id=p_nodo AND publication.habilitado
   AND method.activo AND node.estado='ACTIVE' AND node.acepta_pedidos;
  IF NOT FOUND THEN RAISE EXCEPTION 'Delivery method unavailable' USING ERRCODE='23514'; END IF;
- legacy_delivery:=CASE WHEN selected.tipo='PICKUP' THEN jsonb_build_object(
-  'address',selected.ubicacion->>'address','latitude',selected.ubicacion->'latitude',
-  'longitude',selected.ubicacion->'longitude','label','Punto de retiro') ELSE p_entrega END;
+ IF selected.tipo='PICKUP' THEN
+  RETURN ventas_digitales.checkout_pickup_crear(
+   p_issuer,p_subject,p_dominio,p_items,p_metodo,p_pago,p_idempotency_key,p_nodo);
+ END IF;
+ legacy_delivery:=p_entrega;
  response:=ventas_digitales.checkout_crear(p_issuer,p_subject,p_dominio,p_items,legacy_delivery,
   'realtime',p_pago,p_idempotency_key,p_nodo);
  order_id:=(response->>'id')::uuid;
