@@ -44,6 +44,7 @@ class ClassifierTests(unittest.TestCase):
         self.assertEqual(batch_for_paths(None,['schema/159_stripe_async_checkout_lifecycle.sql']),'operations')
         self.assertEqual(batch_for_paths(None,['schema/160_stripe_detected_payment_methods.sql']),'operations')
         self.assertEqual(batch_for_paths(None,['schema/161_delivery_pricing_company_currency.sql']),'operations')
+        self.assertEqual(batch_for_paths(None,['schema/163_user_company_store_preference.sql']),'operations')
         self.assertEqual(batch_for_paths(None,['tests/delivery_method_restore_test.sql']),'operations')
         self.assertEqual(batch_for_paths(None,['tests/nexus_shipping_provider_enforcement_test.sql']),'operations')
         self.assertEqual(batch_for_paths(None,['tests/nexus_provider_onboarding_test.sql']),'operations')
