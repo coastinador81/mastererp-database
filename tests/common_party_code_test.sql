@@ -103,10 +103,19 @@ BEGIN
  BEGIN
   PERFORM administracion.party_write_v2(company,'cliente','update',(a->>'id')::uuid,'QA-NEW','QA common code',(a->>'version')::bigint,NULL,'{}',NULL,NULL);
  EXCEPTION WHEN unique_violation THEN failed:=true;END;
- IF NOT failed OR (SELECT s.codigo FROM catalogo.proveedores_catalogo s
-  WHERE s.tenant_id=plataforma.current_app_tenant_id() AND s.tercero_id=(a->>'id')::uuid)<>'QA-LEGACY-ALIAS' THEN
+ IF NOT failed THEN RAISE EXCEPTION 'Alias divergence accepted';END IF;
+END $$;
+RESET ROLE;
+DO $$
+BEGIN
+ IF (SELECT s.codigo FROM catalogo.proveedores_catalogo s
+  WHERE s.tenant_id='00008002-0000-0000-0000-000000000001'
+   AND s.tercero_id=(SELECT t.id FROM catalogo.terceros t
+    WHERE t.tenant_id='00008002-0000-0000-0000-000000000001' AND t.codigo='QA-CODE-C'))
+  IS DISTINCT FROM 'QA-LEGACY-ALIAS' THEN
   RAISE EXCEPTION 'Alias overwritten';
  END IF;
 END $$;
+SET LOCAL ROLE mastererp_app;
 SET CONSTRAINTS ALL IMMEDIATE;
 ROLLBACK;
