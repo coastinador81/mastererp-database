@@ -60,7 +60,8 @@ BEGIN
   OR jsonb_typeof(COALESCE(p_destino,'{}'))<>'object' THEN
   RAISE EXCEPTION 'Invalid delivery quote' USING ERRCODE='22023'; END IF;
  SELECT method.id,method.tipo,method.nombre,method.descripcion,
-  method.configuracion||publication.configuracion configuration,node.ubicacion
+  method.configuracion||publication.configuracion configuration,node.ubicacion,
+  upper(COALESCE(NULLIF(store.configuracion->>'currency',''),'USD')) store_currency
  INTO selected
  FROM ventas_digitales.tiendas store
  JOIN ventas_digitales.tienda_metodos_entrega publication
@@ -94,7 +95,8 @@ BEGIN
   distance_km:=round((6371*2*asin(sqrt(power(sin((lat2-lat1)/2),2)+cos(lat1)*cos(lat2)*power(sin((lon2-lon1)/2),2))))::numeric,3);
  END IF;
  calculation:=transporte.tarifa_entrega_calcular(
-  CASE WHEN selected.tipo='PICKUP' THEN '{"kind":"FREE","currency":"USD"}'::jsonb ELSE rule END,
+  CASE WHEN selected.tipo='PICKUP' THEN jsonb_build_object(
+   'kind','FREE','currency',selected.store_currency) ELSE rule END,
   p_subtotal,COALESCE(distance_km,0));
  RETURN calculation||jsonb_build_object('method_id',selected.id,'method_type',selected.tipo,
   'method_name',selected.nombre,'rule',rule);
@@ -128,11 +130,9 @@ BEGIN
   AND publication.metodo_id=p_metodo AND publication.nodo_id=p_nodo AND publication.habilitado
   AND method.activo AND node.estado='ACTIVE' AND node.acepta_pedidos;
  IF NOT FOUND THEN RAISE EXCEPTION 'Delivery method unavailable' USING ERRCODE='23514'; END IF;
- IF selected.tipo='PICKUP' THEN
-  RETURN ventas_digitales.checkout_pickup_crear(
-   p_issuer,p_subject,p_dominio,p_items,p_metodo,p_pago,p_idempotency_key,p_nodo);
- END IF;
- legacy_delivery:=p_entrega;
+ legacy_delivery:=CASE WHEN selected.tipo='PICKUP' THEN jsonb_build_object(
+  'address',selected.ubicacion->>'address','latitude',selected.ubicacion->'latitude',
+  'longitude',selected.ubicacion->'longitude','label','Punto de retiro') ELSE p_entrega END;
  response:=ventas_digitales.checkout_crear(p_issuer,p_subject,p_dominio,p_items,legacy_delivery,
   'realtime',p_pago,p_idempotency_key,p_nodo);
  order_id:=(response->>'id')::uuid;

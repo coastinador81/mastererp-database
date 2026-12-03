@@ -42,6 +42,7 @@ OPERATIONS_PATHS={
     'schema/153_storefront_stripe_checkout_method.sql',
     'schema/154_transport_company_currency.sql',
     'schema/155_storefront_pickup_checkout_dispatch.sql',
+    'schema/156_storefront_pickup_checkout_recursion.sql',
     'tests/operations_fulfillment_ecommerce_test.sql',
     'tests/storefront_store_payment_methods_test.sql',
     'tests/finance_payment_reference_conflicts_test.sql',
@@ -57,7 +58,7 @@ OPERATIONS_PATHS={
 
 def batch_for_paths(requested,paths):
     batch=requested or 'customer'
-    if any(p in ('schema/152_stripe_checkout_payment_attempts.sql','schema/153_storefront_stripe_checkout_method.sql','schema/154_transport_company_currency.sql','schema/155_storefront_pickup_checkout_dispatch.sql') for p in paths):return 'operations'
+    if any(p in ('schema/152_stripe_checkout_payment_attempts.sql','schema/153_storefront_stripe_checkout_method.sql','schema/154_transport_company_currency.sql','schema/155_storefront_pickup_checkout_dispatch.sql','schema/156_storefront_pickup_checkout_recursion.sql') for p in paths):return 'operations'
     if any(p in ('schema/141_inventory_purchase_receipt_count.sql','schema/143_inventory_receipt_close.sql') for p in paths):return 'inventory_receipts'
     if any(p in ('schema/130_uonify_core_default_binding.sql','tests/uonify_core_default_binding_test.sql') for p in paths):return 'core_binding'
     if any(p in ('schema/121_chief_suggestion_replay_authorization.sql','schema/120_finance_chief_purchase_suggestions.sql','tests/finance_chief_purchase_suggestions_test.sql','schema/114_finance_purchase_suggestions.sql','schema/115_finance_purchase_suggestion_commands.sql','tests/finance_purchase_suggestions_test.sql','schema/132_purchase_suggestion_order_status.sql','schema/133_purchase_order_manual_status.sql','tests/purchase_order_manual_status_test.sql','schema/134_purchase_order_status_listing.sql','tests/purchase_order_status_listing_test.sql','schema/135_unify_purchase_order_status.sql','tests/purchase_order_status_unification_test.sql','schema/136_purchase_order_status_open_write.sql','schema/137_purchase_suggestion_open_write.sql','schema/138_ecommerce_purchase_orders.sql','tests/ecommerce_purchase_orders_test.sql','schema/139_ecommerce_purchase_cost_review.sql','tests/ecommerce_purchase_cost_review_test.sql') for p in paths):return 'purchase_suggestions'

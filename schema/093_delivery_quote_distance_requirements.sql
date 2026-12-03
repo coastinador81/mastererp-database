@@ -13,7 +13,8 @@ BEGIN
   OR jsonb_typeof(COALESCE(p_destino,'{}'))<>'object' THEN
   RAISE EXCEPTION 'Invalid delivery quote' USING ERRCODE='22023'; END IF;
  SELECT method.id,method.tipo,method.nombre,method.descripcion,
-  method.configuracion||publication.configuracion configuration,node.ubicacion
+  method.configuracion||publication.configuracion configuration,node.ubicacion,
+  upper(COALESCE(NULLIF(store.configuracion->>'currency',''),'USD')) store_currency
  INTO selected
  FROM ventas_digitales.tiendas store
  JOIN ventas_digitales.tienda_metodos_entrega publication
@@ -47,7 +48,8 @@ BEGIN
   distance_km:=round((6371*2*asin(sqrt(power(sin((lat2-lat1)/2),2)+cos(lat1)*cos(lat2)*power(sin((lon2-lon1)/2),2))))::numeric,3);
  END IF;
  calculation:=transporte.tarifa_entrega_calcular(
-  CASE WHEN selected.tipo='PICKUP' THEN '{"kind":"FREE","currency":"USD"}'::jsonb ELSE rule END,
+  CASE WHEN selected.tipo='PICKUP' THEN jsonb_build_object(
+   'kind','FREE','currency',selected.store_currency) ELSE rule END,
   p_subtotal,distance_km);
  RETURN calculation||jsonb_build_object('method_id',selected.id,'method_type',selected.tipo,
   'method_name',selected.nombre,'rule',rule);
