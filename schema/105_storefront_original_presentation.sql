@@ -39,8 +39,8 @@ BEGIN
  OR jsonb_typeof(p_entrega->'latitude') IS DISTINCT FROM 'number' OR (p_entrega->>'latitude')::numeric NOT BETWEEN -90 AND 90
  OR jsonb_typeof(p_entrega->'longitude') IS DISTINCT FROM 'number' OR (p_entrega->>'longitude')::numeric NOT BETWEEN -180 AND 180
  OR p_metodo_entrega<>'realtime' OR jsonb_typeof(p_pago)<>'object'
- OR payment_method IS NULL OR payment_method NOT IN ('cash','pos','mobile','transfer','custom')
- OR (payment_method NOT IN ('cash','pos') AND COALESCE(payment_reference,'')!~'^[0-9]{4,40}$')
+ OR payment_method IS NULL OR payment_method NOT IN ('cash','pos','mobile','transfer','custom','stripe')
+ OR (payment_method NOT IN ('cash','pos','stripe') AND COALESCE(payment_reference,'')!~'^[0-9]{4,40}$')
  OR (payment_method='custom' AND COALESCE(p_pago->>'methodId','')!~'^[a-z0-9-]{1,40}$')
  OR length(p_idempotency_key) NOT BETWEEN 1 AND 100 THEN
   RAISE EXCEPTION 'Invalid checkout' USING ERRCODE='22023';END IF;
@@ -54,7 +54,11 @@ BEGIN
  WHERE tenant_id=tenant AND empresa_id=(SELECT empresa_id FROM ventas_digitales.cliente_identidades
   WHERE tenant_id=tenant AND user_id=actor) AND dominio=lower(p_dominio) AND estado='ACTIVE';
  IF NOT FOUND THEN RAISE EXCEPTION 'Store not found' USING ERRCODE='P0002';END IF;
- IF payment_method='cash' THEN
+ IF payment_method='stripe' THEN
+  IF COALESCE(store.configuracion->'paymentProviders'->'stripe'->>'enabled','false')<>'true' THEN
+   RAISE EXCEPTION 'Payment method unavailable' USING ERRCODE='22023';END IF;
+  payment_snapshot:=jsonb_build_object('method','stripe','status','PENDING_PAYMENT','provider','stripe');
+ ELSIF payment_method='cash' THEN
   IF COALESCE((store.configuracion->'payments'->>'efectivo')::boolean,true)=false
    AND COALESCE((store.configuracion->'payments'->>'al-recibir')::boolean,true)=false
   THEN RAISE EXCEPTION 'Payment method unavailable' USING ERRCODE='22023';END IF;

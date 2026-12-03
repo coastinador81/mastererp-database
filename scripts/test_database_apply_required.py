@@ -34,9 +34,13 @@ class ClassifierTests(unittest.TestCase):
         self.assertEqual(batch_for_paths(None,['schema/148_nexus_provider_connection_read.sql']),'operations')
         self.assertEqual(batch_for_paths(None,['schema/149_nexus_provider_connection_disconnect.sql']),'operations')
         self.assertEqual(batch_for_paths(None,['schema/150_ecommerce_payment_provider_publication.sql']),'operations')
+        self.assertEqual(batch_for_paths(None,['schema/152_stripe_checkout_payment_attempts.sql']),'operations')
+        self.assertEqual(batch_for_paths(None,['schema/105_storefront_original_presentation.sql','schema/153_storefront_stripe_checkout_method.sql']),'operations')
+        self.assertEqual(batch_for_paths(None,['schema/154_transport_company_currency.sql']),'operations')
         self.assertEqual(batch_for_paths(None,['tests/delivery_method_restore_test.sql']),'operations')
         self.assertEqual(batch_for_paths(None,['tests/nexus_shipping_provider_enforcement_test.sql']),'operations')
         self.assertEqual(batch_for_paths(None,['tests/nexus_provider_onboarding_test.sql']),'operations')
+        self.assertEqual(batch_for_paths(None,['tests/stripe_checkout_payment_attempts_test.sql']),'operations')
         self.assertEqual(batch_for_paths(None,['tests/storefront_delivery_quotes_test.sql']),'operations')
     def test_catalog_relations_use_catalog_batch(self):
         self.assertEqual(batch_for_paths(None,['schema/071_catalog_product_relations.sql']),'catalog')

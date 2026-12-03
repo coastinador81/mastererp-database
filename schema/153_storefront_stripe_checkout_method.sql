@@ -1,0 +1,27 @@
+-- Forward transition for databases where checkout_crear was installed before Stripe support.
+DO $transition$
+DECLARE definition text;signature regprocedure:=
+ 'ventas_digitales.checkout_crear(text,text,text,jsonb,jsonb,text,jsonb,character varying,uuid)'::regprocedure;
+BEGIN
+ definition:=pg_get_functiondef(signature);
+ IF position($new$payment_method NOT IN ('cash','pos','mobile','transfer','custom','stripe')$new$ IN definition)>0 THEN
+  RETURN;
+ END IF;
+ IF position($old$payment_method NOT IN ('cash','pos','mobile','transfer','custom')$old$ IN definition)=0
+ OR position($old$IF payment_method='cash' THEN$old$ IN definition)=0 THEN
+  RAISE EXCEPTION 'Unexpected checkout_crear definition';
+ END IF;
+ definition:=replace(definition,
+  $old$payment_method NOT IN ('cash','pos','mobile','transfer','custom')$old$,
+  $new$payment_method NOT IN ('cash','pos','mobile','transfer','custom','stripe')$new$);
+ definition:=replace(definition,
+  $old$payment_method NOT IN ('cash','pos') AND COALESCE(payment_reference,'')$old$,
+  $new$payment_method NOT IN ('cash','pos','stripe') AND COALESCE(payment_reference,'')$new$);
+ definition:=replace(definition,$old$IF payment_method='cash' THEN$old$,
+  $stripe$IF payment_method='stripe' THEN
+  IF COALESCE(store.configuracion->'paymentProviders'->'stripe'->>'enabled','false')<>'true' THEN
+   RAISE EXCEPTION 'Payment method unavailable' USING ERRCODE='22023';END IF;
+  payment_snapshot:=jsonb_build_object('method','stripe','status','PENDING_PAYMENT','provider','stripe');
+ ELSIF payment_method='cash' THEN$stripe$);
+ EXECUTE definition;
+END $transition$;
