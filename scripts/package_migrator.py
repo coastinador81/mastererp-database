@@ -14,7 +14,8 @@ def package(destination, dependencies):
                 and node.targets[0].id in ("SCHEMA_FILES", "SEED_FILES", "TEST_FILES")}
     files = {"handler.py": handler, "dev_validation.py": handler.with_name("dev_validation.py"),
              "phase6_validation.py": handler.with_name("phase6_validation.py"),
-             "migration_runtime.py": handler.with_name("migration_runtime.py")}
+             "migration_runtime.py": handler.with_name("migration_runtime.py"),
+             "migration_batches.py": handler.with_name("migration_batches.py")}
     for key, folder in (("SCHEMA_FILES", "schema"), ("SEED_FILES", "seeds"), ("TEST_FILES", "tests")):
         for name in manifest[key]:
             if "sql/" + name in files:

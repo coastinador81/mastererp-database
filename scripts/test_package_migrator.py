@@ -15,6 +15,7 @@ class PackageMigratorTest(unittest.TestCase):
             dependencies.mkdir(); package(destination, dependencies)
             with zipfile.ZipFile(destination) as archive:
                 self.assertIn("phase6_validation.py", archive.namelist())
+                self.assertIn("migration_batches.py", archive.namelist())
 
     def test_purchase_suggestions_sql_is_packaged(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -50,6 +51,10 @@ class PackageMigratorTest(unittest.TestCase):
                 self.assertIn("sql/161_delivery_pricing_company_currency.sql", archive.namelist())
                 self.assertIn("sql/162_frontend_context_company_currency.sql", archive.namelist())
                 self.assertIn("sql/163_user_company_store_preference.sql", archive.namelist())
+                self.assertIn("sql/164_delete_empty_draft_store.sql", archive.namelist())
+                self.assertIn("sql/165_storefront_domain_lifecycle.sql", archive.namelist())
+                self.assertIn("sql/166_customer_connection_secret_references.sql", archive.namelist())
+                self.assertIn("sql/customer_connection_secret_references_test.sql", archive.namelist())
                 self.assertIn("sql/frontend_context_test.sql", archive.namelist())
 
     def test_uonify_access_is_packaged(self):
@@ -80,11 +85,17 @@ class PackageMigratorTest(unittest.TestCase):
                 self.assertIn("sql/161_delivery_pricing_company_currency.sql", names)
                 self.assertIn("sql/162_frontend_context_company_currency.sql", names)
                 self.assertIn("sql/163_user_company_store_preference.sql", names)
+                self.assertIn("sql/164_delete_empty_draft_store.sql", names)
+                self.assertIn("sql/165_storefront_domain_lifecycle.sql", names)
+                self.assertIn("sql/166_customer_connection_secret_references.sql", names)
                 self.assertIn("sql/nexus_provider_onboarding_test.sql", names)
                 self.assertIn("sql/stripe_checkout_payment_attempts_test.sql", names)
                 self.assertIn("sql/stripe_detected_payment_methods_test.sql", names)
                 self.assertIn("sql/delivery_pricing_company_currency_test.sql", names)
                 self.assertIn("sql/user_company_store_preference_test.sql", names)
+                self.assertIn("sql/delete_empty_draft_store_test.sql", names)
+                self.assertIn("sql/storefront_domain_lifecycle_test.sql", names)
+                self.assertIn("sql/customer_connection_secret_references_test.sql", names)
 
 
 if __name__ == "__main__": unittest.main()

@@ -13,9 +13,14 @@ class ClassifierTests(unittest.TestCase):
                      'schema/109_no_mutation_adoption_completion.sql','schema/110_control_plane_service_access.sql','schema/142_tenant_owner_assignment.sql','schema/144_confirmed_tenant_owner_registration.sql',
                      'schema/145_frontend_context_company_visibility.sql','schema/146_frontend_context_company_projection.sql','schema/147_frontend_context_company_locale.sql',
                      'schema/151_customer_installation_activation_gate.sql',
+                     'schema/166_customer_connection_secret_references.sql',
                      'tests/installation_profiles_test.sql',
-                     'tests/control_plane_service_access_test.sql','tests/frontend_context_test.sql'):
+                     'tests/control_plane_service_access_test.sql','tests/customer_connection_secret_references_test.sql','tests/frontend_context_test.sql'):
             self.assertEqual(batch_for_paths(None,[path]),'installation')
+    def test_numbered_batch_catalog_prevents_manifest_drift(self):
+        for number in range(152,166):
+            self.assertEqual(batch_for_paths(None,[f'schema/{number:03d}_candidate.sql']),'operations')
+        self.assertEqual(batch_for_paths(None,['schema/166_candidate.sql']),'installation')
     def test_finance_receipts_use_operations_batch(self):
         self.assertEqual(batch_for_paths(None,['schema/055_finance_receipts_history.sql']),'operations')
         self.assertEqual(batch_for_paths(None,['schema/085_finance_payment_reference_conflicts.sql']),'operations')
@@ -45,6 +50,8 @@ class ClassifierTests(unittest.TestCase):
         self.assertEqual(batch_for_paths(None,['schema/160_stripe_detected_payment_methods.sql']),'operations')
         self.assertEqual(batch_for_paths(None,['schema/161_delivery_pricing_company_currency.sql']),'operations')
         self.assertEqual(batch_for_paths(None,['schema/163_user_company_store_preference.sql']),'operations')
+        self.assertEqual(batch_for_paths(None,['schema/164_delete_empty_draft_store.sql']),'operations')
+        self.assertEqual(batch_for_paths(None,['schema/165_storefront_domain_lifecycle.sql']),'operations')
         self.assertEqual(batch_for_paths(None,['tests/delivery_method_restore_test.sql']),'operations')
         self.assertEqual(batch_for_paths(None,['tests/nexus_shipping_provider_enforcement_test.sql']),'operations')
         self.assertEqual(batch_for_paths(None,['tests/nexus_provider_onboarding_test.sql']),'operations')

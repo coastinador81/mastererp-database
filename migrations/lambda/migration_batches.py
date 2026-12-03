@@ -1,0 +1,24 @@
+"""Canonical batch ownership for numbered migrations shared by CI and runtime."""
+import re
+
+
+OPERATIONS_MIGRATION_NUMBERS = frozenset(range(152, 166))
+INSTALLATION_MIGRATION_NUMBERS = frozenset({166})
+
+
+def migration_number(path):
+    match = re.search(r"(?:^|/)([0-9]{3})_[^/]+\.sql$", path)
+    return int(match.group(1)) if match else None
+
+
+def migration_batch(path):
+    number = migration_number(path)
+    if number in OPERATIONS_MIGRATION_NUMBERS:
+        return "operations"
+    if number in INSTALLATION_MIGRATION_NUMBERS:
+        return "installation"
+    return None
+
+
+def schema_files_for_batch(files, batch):
+    return tuple(name for name in files if migration_batch(name) == batch)

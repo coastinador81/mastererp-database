@@ -1,5 +1,9 @@
 """Classify push paths without reapplying a model for code-only Lambda updates."""
-import os,re,subprocess
+import os,re,subprocess,sys
+from pathlib import Path
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'migrations/lambda'))
+from migration_batches import migration_batch
 
 OPERATIONS_PATHS={
     'schema/050_storefront_store_payment_methods.sql',
@@ -50,6 +54,8 @@ OPERATIONS_PATHS={
     'schema/161_delivery_pricing_company_currency.sql',
     'schema/162_frontend_context_company_currency.sql',
     'schema/163_user_company_store_preference.sql',
+    'schema/164_delete_empty_draft_store.sql',
+    'schema/165_storefront_domain_lifecycle.sql',
     'tests/operations_fulfillment_ecommerce_test.sql',
     'tests/storefront_store_payment_methods_test.sql',
     'tests/finance_payment_reference_conflicts_test.sql',
@@ -67,7 +73,10 @@ OPERATIONS_PATHS={
 
 def batch_for_paths(requested,paths):
     batch=requested or 'customer'
-    if any(p in ('schema/152_stripe_checkout_payment_attempts.sql','schema/153_storefront_stripe_checkout_method.sql','schema/154_transport_company_currency.sql','schema/155_storefront_pickup_checkout_dispatch.sql','schema/156_storefront_pickup_checkout_recursion.sql','schema/157_eur_currency_reference.sql','schema/158_stripe_store_payment_methods.sql','schema/159_stripe_async_checkout_lifecycle.sql','schema/160_stripe_detected_payment_methods.sql','schema/161_delivery_pricing_company_currency.sql','schema/162_frontend_context_company_currency.sql','schema/163_user_company_store_preference.sql','tests/delivery_pricing_company_currency_test.sql','tests/user_company_store_preference_test.sql') for p in paths):return 'operations'
+    numbered={migration_batch(p) for p in paths if p.startswith('schema/')}
+    if 'installation' in numbered:return 'installation'
+    if 'operations' in numbered:return 'operations'
+    if any(p in ('tests/delivery_pricing_company_currency_test.sql','tests/user_company_store_preference_test.sql','tests/delete_empty_draft_store_test.sql','tests/storefront_domain_lifecycle_test.sql') for p in paths):return 'operations'
     if any(p in ('schema/141_inventory_purchase_receipt_count.sql','schema/143_inventory_receipt_close.sql') for p in paths):return 'inventory_receipts'
     if any(p in ('schema/130_uonify_core_default_binding.sql','tests/uonify_core_default_binding_test.sql') for p in paths):return 'core_binding'
     if any(p in ('schema/121_chief_suggestion_replay_authorization.sql','schema/120_finance_chief_purchase_suggestions.sql','tests/finance_chief_purchase_suggestions_test.sql','schema/114_finance_purchase_suggestions.sql','schema/115_finance_purchase_suggestion_commands.sql','tests/finance_purchase_suggestions_test.sql','schema/132_purchase_suggestion_order_status.sql','schema/133_purchase_order_manual_status.sql','tests/purchase_order_manual_status_test.sql','schema/134_purchase_order_status_listing.sql','tests/purchase_order_status_listing_test.sql','schema/135_unify_purchase_order_status.sql','tests/purchase_order_status_unification_test.sql','schema/136_purchase_order_status_open_write.sql','schema/137_purchase_suggestion_open_write.sql','schema/138_ecommerce_purchase_orders.sql','tests/ecommerce_purchase_orders_test.sql','schema/139_ecommerce_purchase_cost_review.sql','tests/ecommerce_purchase_cost_review_test.sql') for p in paths):return 'purchase_suggestions'
@@ -79,8 +88,10 @@ def batch_for_paths(requested,paths):
                  'schema/140_control_plane_customer_creation.sql','schema/142_tenant_owner_assignment.sql','schema/144_confirmed_tenant_owner_registration.sql',
                  'schema/145_frontend_context_company_visibility.sql','schema/146_frontend_context_company_projection.sql','schema/147_frontend_context_company_locale.sql',
                  'schema/151_customer_installation_activation_gate.sql',
+                 'schema/166_customer_connection_secret_references.sql',
                  'tests/installation_profiles_test.sql','tests/frontend_context_test.sql',
-                 'tests/control_plane_service_access_test.sql','tests/control_plane_customer_creation_test.sql') for p in paths):return 'installation'
+                 'tests/control_plane_service_access_test.sql','tests/control_plane_customer_creation_test.sql',
+                 'tests/customer_connection_secret_references_test.sql') for p in paths):return 'installation'
     if any(p in ('schema/078_finance_supplier_codes.sql','schema/112_finance_suppliers_tenant_catalog.sql','tests/finance_supplier_codes_test.sql') for p in paths):return 'supplier'
     if any(p in ('schema/071_catalog_product_relations.sql','tests/catalog_product_relations_test.sql','schema/072_catalog_pagination.sql','tests/catalog_pagination_test.sql','schema/073_catalog_inventory_product_visibility.sql','tests/catalog_inventory_product_visibility_test.sql','schema/074_storefront_nodes_variants.sql','tests/storefront_customer_identity_test.sql','tests/storefront_customer_reclaim_test.sql','schema/075_canonical_exchange_rates.sql','tests/canonical_exchange_rates_test.sql','schema/076_company_fiscal_frontend_context.sql','schema/077_company_fiscal_profile.sql','schema/079_inventory_product_category.sql','schema/080_inventory_product_preferred_supplier.sql','schema/081_storefront_zero_inventory_visibility.sql','schema/082_catalog_product_preferred_supplier_listing.sql','schema/083_storefront_customer_identity_reclaim.sql','schema/101_effective_module_catalog.sql','schema/105_storefront_original_presentation.sql','tests/storefront_original_presentation_test.sql','tests/frontend_context_test.sql','tests/company_fiscal_profile_test.sql') for p in paths):return 'catalog'
     if any(p in OPERATIONS_PATHS for p in paths):return 'operations'
