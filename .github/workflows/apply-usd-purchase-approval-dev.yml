@@ -1,0 +1,60 @@
+name: Apply purchase suggestion order status DEV migration
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mastererp-dev-database
+  cancel-in-progress: false
+
+jobs:
+  apply-usd-purchase-approval:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dev
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.MASTERERP_AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.MASTERERP_AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-west-1
+      - name: Verify DEV database migrator
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(aws sts get-caller-identity --query Account --output text)" = 277352717693
+          aws lambda get-function-configuration --function-name mastererp-dev-database-migrator > before.json
+          jq -e '.Runtime == "python3.12" and .State == "Active" and .Environment.Variables.ENVIRONMENT == "dev" and .Environment.Variables.DB_NAME == "mastererp"' before.json >/dev/null
+      - name: Package reviewed DEV migrator
+        shell: bash
+        run: |
+          set -euo pipefail
+          pip install --no-compile --target package -r migrations/lambda/requirements-package.txt
+          python scripts/package_migrator.py function.zip --dependencies package
+          expected=$(openssl dgst -sha256 -binary function.zip | openssl base64 -A)
+          revision=$(jq -r '.RevisionId' before.json)
+          aws lambda update-function-code --function-name mastererp-dev-database-migrator --revision-id "$revision" --zip-file fileb://function.zip > updated.json
+          aws lambda wait function-updated-v2 --function-name mastererp-dev-database-migrator
+          aws lambda get-function-configuration --function-name mastererp-dev-database-migrator > after.json
+          jq -e --arg sha "$expected" '.State == "Active" and .LastUpdateStatus == "Successful" and .CodeSha256 == $sha' after.json >/dev/null
+          jq -e --slurpfile old before.json '.Role == $old[0].Role and .VpcConfig == $old[0].VpcConfig and .Environment == $old[0].Environment' after.json >/dev/null
+      - name: Apply only the suggestion order status migration
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws lambda invoke \
+            --function-name mastererp-dev-database-migrator \
+            --cli-binary-format raw-in-base64-out \
+            --payload '{"action":"apply_purchase_suggestions_model"}' \
+            --cli-read-timeout 310 \
+            response.json > metadata.json
+          test "$(jq -r '.FunctionError // empty' metadata.json)" = ''
+          jq '{status,files_applied,tests,model_passes,correlation_id,phase,file,sqlstate,candidate_message}' response.json
+          jq -e '.status == "succeeded" and .tests == "passed" and (.files_applied | index("132_purchase_suggestion_order_status.sql") != null)' response.json >/dev/null
