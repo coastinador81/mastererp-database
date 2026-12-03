@@ -39,6 +39,7 @@ class ClassifierTests(unittest.TestCase):
         self.assertEqual(batch_for_paths(None,['schema/154_transport_company_currency.sql']),'operations')
         self.assertEqual(batch_for_paths(None,['schema/155_storefront_pickup_checkout_dispatch.sql']),'operations')
         self.assertEqual(batch_for_paths(None,['schema/156_storefront_pickup_checkout_recursion.sql']),'operations')
+        self.assertEqual(batch_for_paths(None,['schema/157_eur_currency_reference.sql']),'operations')
         self.assertEqual(batch_for_paths(None,['tests/delivery_method_restore_test.sql']),'operations')
         self.assertEqual(batch_for_paths(None,['tests/nexus_shipping_provider_enforcement_test.sql']),'operations')
         self.assertEqual(batch_for_paths(None,['tests/nexus_provider_onboarding_test.sql']),'operations')
