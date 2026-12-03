@@ -48,6 +48,7 @@ class PackageMigratorTest(unittest.TestCase):
                 self.assertIn("sql/159_stripe_async_checkout_lifecycle.sql", archive.namelist())
                 self.assertIn("sql/160_stripe_detected_payment_methods.sql", archive.namelist())
                 self.assertIn("sql/161_delivery_pricing_company_currency.sql", archive.namelist())
+                self.assertIn("sql/162_frontend_context_company_currency.sql", archive.namelist())
                 self.assertIn("sql/frontend_context_test.sql", archive.namelist())
 
     def test_uonify_access_is_packaged(self):
@@ -76,6 +77,7 @@ class PackageMigratorTest(unittest.TestCase):
                 self.assertIn("sql/159_stripe_async_checkout_lifecycle.sql", names)
                 self.assertIn("sql/160_stripe_detected_payment_methods.sql", names)
                 self.assertIn("sql/161_delivery_pricing_company_currency.sql", names)
+                self.assertIn("sql/162_frontend_context_company_currency.sql", names)
                 self.assertIn("sql/nexus_provider_onboarding_test.sql", names)
                 self.assertIn("sql/stripe_checkout_payment_attempts_test.sql", names)
                 self.assertIn("sql/stripe_detected_payment_methods_test.sql", names)
