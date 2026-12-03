@@ -103,7 +103,10 @@ BEGIN
  BEGIN
   PERFORM administracion.party_write_v2(company,'cliente','update',(a->>'id')::uuid,'QA-NEW','QA common code',(a->>'version')::bigint,NULL,'{}',NULL,NULL);
  EXCEPTION WHEN unique_violation THEN failed:=true;END;
- IF NOT failed OR catalogo.proveedores_leer((a->>'id')::uuid)->>'code'<>'QA-LEGACY-ALIAS' THEN RAISE EXCEPTION 'Alias overwritten';END IF;
+ IF NOT failed OR (SELECT s.codigo FROM catalogo.proveedores_catalogo s
+  WHERE s.tenant_id=plataforma.current_app_tenant_id() AND s.tercero_id=(a->>'id')::uuid)<>'QA-LEGACY-ALIAS' THEN
+  RAISE EXCEPTION 'Alias overwritten';
+ END IF;
 END $$;
 SET CONSTRAINTS ALL IMMEDIATE;
 ROLLBACK;
