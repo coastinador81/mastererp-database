@@ -4,6 +4,14 @@ DECLARE definition text;signature regprocedure:=
  'ventas_digitales.checkout_crear(text,text,text,jsonb,jsonb,text,jsonb,character varying,uuid)'::regprocedure;
 BEGIN
  definition:=pg_get_functiondef(signature);
+ -- Migration 169 extends the Stripe checkout with PayPal. Preserve that newer
+ -- definition when the operations batch is reapplied; never downgrade it.
+ IF position($paypal$payment_method NOT IN ('cash','pos','mobile','transfer','custom','stripe','paypal')$paypal$ IN definition)>0
+ AND position($paypal$payment_method NOT IN ('cash','pos','stripe','paypal')$paypal$ IN definition)>0
+ AND position($paypal$ELSIF payment_method='stripe' THEN$paypal$ IN definition)>0
+ AND position($paypal$integraciones.paypal_tienda_disponible(store.id)$paypal$ IN definition)>0 THEN
+  RETURN;
+ END IF;
  IF position($new$payment_method NOT IN ('cash','pos','mobile','transfer','custom','stripe')$new$ IN definition)>0 THEN
   RETURN;
  END IF;
