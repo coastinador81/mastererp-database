@@ -74,6 +74,7 @@ OPERATIONS_PATHS={
 }
 
 def batch_for_paths(requested,paths):
+    if any(p in ('schema/171_supplier_company_nodes.sql','tests/supplier_company_nodes_test.sql') for p in paths):return 'supplier'
     batch=requested or 'customer'
     numbered={migration_batch(p) for p in paths if p.startswith('schema/')}
     if 'installation' in numbered:return 'installation'

@@ -12,3 +12,7 @@ Maestro compartido por tenant: `catalogo.terceros` + `catalogo.proveedores_catal
 ## Cierre funcional de esta entrega
 
 Listar paginado, detalle, crear y actualizar se comprobaron por API Gateway con JWT y persistencia real. Funciones SQL 014 y credenciales mastererp_app; sin escritura general. El historial de diagnóstico anterior no representa el estado actual de esta capacidad. Contratos y evidencia: docs/ADMINISTRATION_PARTIES.md en cada repositorio y docs/ADMINISTRATION_PARTIES_DEV.md en Database.
+
+## Nodos del proveedor (candidato)
+
+Selección obligatoria de uno o varios nodos de la empresa activa, sin duplicar el tercero. Sin asignación automática de datos existentes. Ver [contrato y publicación pendiente](../../../../../docs/SUPPLIER_NODES_DEV.md). No acredita despliegue ni pruebas SQL en DEV.
