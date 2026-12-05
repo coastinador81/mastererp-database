@@ -1,5 +1,5 @@
--- Transactional contract tests; prepared for the migrator, not executed by this change.
 BEGIN;
+-- Transactional contract tests executed inside the migrator rollback fixture.
 DO $$ BEGIN
  IF has_table_privilege('mastererp_app','integraciones.proveedor_onboardings','SELECT,INSERT,UPDATE,DELETE')
  OR has_table_privilege('mastererp_app','integraciones.proveedor_pago_intentos','SELECT,INSERT,UPDATE,DELETE') THEN
