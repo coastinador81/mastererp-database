@@ -2,7 +2,7 @@
 import re
 
 
-OPERATIONS_MIGRATION_NUMBERS = frozenset(range(152, 166))
+OPERATIONS_MIGRATION_NUMBERS = frozenset(range(152, 166)) | frozenset({167, 168, 169, 170})
 INSTALLATION_MIGRATION_NUMBERS = frozenset({166})
 
 

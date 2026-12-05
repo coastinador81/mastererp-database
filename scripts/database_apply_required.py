@@ -68,6 +68,8 @@ OPERATIONS_PATHS={
     'tests/nexus_provider_onboarding_test.sql',
     'tests/stripe_checkout_payment_attempts_test.sql',
     'tests/stripe_detected_payment_methods_test.sql',
+    'tests/paypal_provider_connection_test.sql',
+    'tests/payment_provider_currencies_test.sql',
     'tests/delivery_pricing_company_currency_test.sql',
 }
 
