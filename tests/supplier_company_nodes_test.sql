@@ -28,7 +28,7 @@ DO $$
 DECLARE supplier uuid; data jsonb; revision bigint; denied boolean;
  company uuid:='00009103-0000-0000-0000-000000000001';
  a jsonb:='["00009105-0000-0000-0000-000000000001"]';
- both jsonb:='["00009105-0000-0000-0000-000000000001","00009105-0000-0000-0000-000000000002"]';
+ selected_nodes jsonb:='["00009105-0000-0000-0000-000000000001","00009105-0000-0000-0000-000000000002"]';
 BEGIN
  IF current_user<>'mastererp_app' THEN RAISE EXCEPTION 'Wrong effective role'; END IF;
  PERFORM set_config('app.current_operation','administration.proveedor.create',true);
@@ -38,7 +38,7 @@ BEGIN
  IF jsonb_array_length(data->'nodo_ids')<>1 THEN RAISE EXCEPTION 'Single node not saved'; END IF;
  IF administracion.proveedor_nodos_guardar(company,supplier,a,NULL,'qa-nodes','{"00009105-0000-0000-0000-000000000001":1}')<>data THEN RAISE EXCEPTION 'Replay changed nodes'; END IF;
  denied:=false;
- BEGIN PERFORM administracion.proveedor_nodos_guardar(company,supplier,both,NULL,'qa-nodes','{"00009105-0000-0000-0000-000000000001":1,"00009105-0000-0000-0000-000000000002":4}');
+ BEGIN PERFORM administracion.proveedor_nodos_guardar(company,supplier,selected_nodes,NULL,'qa-nodes','{"00009105-0000-0000-0000-000000000001":1,"00009105-0000-0000-0000-000000000002":4}');
  EXCEPTION WHEN unique_violation THEN denied:=true; END;
  IF NOT denied THEN RAISE EXCEPTION 'Changed replay accepted'; END IF;
  revision:=(data->>'nodos_version')::bigint;
@@ -51,7 +51,7 @@ BEGIN
  BEGIN PERFORM administracion.proveedor_nodos_guardar(company,supplier,'["00009105-0000-0000-0000-000000000003"]',revision,NULL,'{"00009105-0000-0000-0000-000000000003":2}');
  EXCEPTION WHEN insufficient_privilege THEN denied:=true; END;
  IF NOT denied THEN RAISE EXCEPTION 'Inactive node accepted'; END IF;
- data:=administracion.proveedor_nodos_guardar(company,supplier,both,revision,NULL,'{"00009105-0000-0000-0000-000000000001":1,"00009105-0000-0000-0000-000000000002":4}');
+ data:=administracion.proveedor_nodos_guardar(company,supplier,selected_nodes,revision,NULL,'{"00009105-0000-0000-0000-000000000001":1,"00009105-0000-0000-0000-000000000002":4}');
  IF jsonb_array_length(data->'nodo_ids')<>2 THEN RAISE EXCEPTION 'Multiple nodes not saved'; END IF;
  denied:=false;
  BEGIN PERFORM administracion.proveedor_nodos_guardar(company,supplier,a,revision,NULL,'{"00009105-0000-0000-0000-000000000001":1}');
