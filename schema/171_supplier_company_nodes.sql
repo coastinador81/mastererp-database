@@ -30,7 +30,7 @@ BEGIN
  WHERE tenant_id=tenant AND empresa_id=p_company AND tercero_id=p_supplier AND rol='proveedor';
  SELECT COALESCE(jsonb_agg(nodo_id ORDER BY nodo_id),'[]'::jsonb) INTO ids FROM administracion.proveedor_nodos
  WHERE tenant_id=tenant AND empresa_id=p_company AND proveedor_id=p_supplier;
- RETURN jsonb_build_object('nodo_ids',ids,'nodos_version',COALESCE(revision,0),'nodos',(SELECT COALESCE(jsonb_agg(jsonb_build_object('id',a.nodo_id,'nombre',b.name,'dia_visita',a.dia_visita) ORDER BY b.name),'[]'::jsonb) FROM administracion.proveedor_nodos a JOIN organizacion.branches b ON (b.tenant_id,b.company_id,b.id)=(a.tenant_id,a.empresa_id,a.nodo_id) WHERE a.tenant_id=tenant AND a.empresa_id=p_company AND a.proveedor_id=p_supplier));
+ RETURN jsonb_build_object('nodo_ids',ids,'nodos_version',COALESCE(revision,0),'profile_version',(SELECT version FROM administracion.perfiles_tercero WHERE tenant_id=tenant AND empresa_id=p_company AND tercero_id=p_supplier AND rol='proveedor'),'nodos',(SELECT COALESCE(jsonb_agg(jsonb_build_object('id',a.nodo_id,'nombre',b.name,'dia_visita',a.dia_visita) ORDER BY b.name),'[]'::jsonb) FROM administracion.proveedor_nodos a JOIN organizacion.branches b ON (b.tenant_id,b.company_id,b.id)=(a.tenant_id,a.empresa_id,a.nodo_id) WHERE a.tenant_id=tenant AND a.empresa_id=p_company AND a.proveedor_id=p_supplier));
 END $$;
 
 CREATE OR REPLACE FUNCTION administracion.proveedor_nodos_guardar(
@@ -90,7 +90,7 @@ BEGIN
  INSERT INTO administracion.proveedor_nodos(tenant_id,empresa_id,proveedor_id,nodo_id,dia_visita)
  SELECT tenant,p_company,p_supplier,id,(p_days->>id::text)::smallint FROM unnest(ids) id
  ON CONFLICT(tenant_id,empresa_id,proveedor_id,nodo_id) DO UPDATE SET dia_visita=EXCLUDED.dia_visita;
- UPDATE administracion.perfiles_tercero SET nodos_version=nodos_version+1
+ UPDATE administracion.perfiles_tercero SET nodos_version=nodos_version+1,version=version+1
  WHERE tenant_id=tenant AND empresa_id=p_company AND tercero_id=p_supplier AND rol='proveedor';
  result:=administracion.proveedor_nodos_leer(p_company,p_supplier);
  IF cache_key IS NOT NULL THEN
