@@ -74,7 +74,7 @@ BEGIN
  result:=ecommerce.purchase_order_list(company);
  IF jsonb_array_length(result)<>2 OR EXISTS(SELECT 1 FROM jsonb_array_elements(result) x WHERE x->>'estado'<>'completada' OR x->>'clase'<>'orden_compra' OR x->>'company_id'<>company::text) THEN
   RAISE EXCEPTION 'Ecommerce completed listing wrong'; END IF;
- IF NOT EXISTS(SELECT 1 FROM jsonb_array_elements(result) x WHERE x->>'numero'='QA-ECOM-O1' AND x->>'proveedor'='QA Ecommerce PO supplier'
+ IF NOT EXISTS(SELECT 1 FROM jsonb_array_elements(result) x WHERE x->>'numero' ~ '^OC-2026-[0-9]{6}$' AND x->>'proveedor'='QA Ecommerce PO supplier'
   AND x->>'moneda'='USD' AND x->>'total'='10' AND x ? 'nodo' AND x ? 'nodo_id' AND x ? 'fecha' AND x ? 'estado_version') THEN
   RAISE EXCEPTION 'Ecommerce listing lacks Compras fields'; END IF;
  IF jsonb_typeof(result->0->'lineas')<>'null' THEN RAISE EXCEPTION 'List must not carry lines'; END IF;

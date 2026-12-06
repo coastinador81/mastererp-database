@@ -47,6 +47,8 @@ BEGIN
  second_order:=administracion.purchase_write(company,'orden_compra',NULL,NULL,'qa-po-unified-order-2',
   body||jsonb_build_object('origen_id',second_order->>'id','numero','QA-PO-UNIFIED-ORDER-2'));
  po:=(purchase_order->>'id')::uuid;
+ PERFORM set_config('qa.po',po::text,true);
+ PERFORM set_config('qa.po2',second_order->>'id',true);
  -- purchase_read exposes estado_version (0 = no stored status yet).
  IF (purchase_order->>'estado_version')::bigint<>0 THEN RAISE EXCEPTION 'estado_version missing'; END IF;
  -- Compatibility reader: no stored row falls back to the Finance status, masculine.
@@ -113,28 +115,27 @@ RESET ROLE;
 CREATE TEMP TABLE qa_legacy_receipts(company_id uuid,purchase_order_id uuid,status text,version bigint,updated_by uuid,updated_at timestamptz);
 INSERT INTO qa_legacy_receipts
  SELECT empresa_id,id,'completado',5,'00013501-0000-0000-0000-000000000001'::uuid,clock_timestamp()+interval '1 minute'
- FROM administracion.documentos WHERE empresa_id='00013503-0000-0000-0000-000000000001' AND numero='QA-PO-UNIFIED-ORDER-2'
+ FROM administracion.documentos WHERE empresa_id='00013503-0000-0000-0000-000000000001' AND id=current_setting('qa.po2')::uuid
  UNION ALL SELECT empresa_id,id,'enviado',1,'00013501-0000-0000-0000-000000000001'::uuid,transaction_timestamp()-interval '1 day'
- FROM administracion.documentos WHERE empresa_id='00013503-0000-0000-0000-000000000001' AND numero='QA-PO-UNIFIED-ORDER'
+ FROM administracion.documentos WHERE empresa_id='00013503-0000-0000-0000-000000000001' AND id=current_setting('qa.po')::uuid
  UNION ALL SELECT '00013503-0000-0000-0000-000000000001'::uuid,'00013599-0000-0000-0000-000000000001'::uuid,'recibida',1,'00013501-0000-0000-0000-000000000001'::uuid,now();
 DO $$ DECLARE result jsonb; BEGIN
  result:=administracion.purchase_order_status_import_legacy('pg_temp.qa_legacy_receipts'::regclass);
  IF result<>'{"migrated":1,"updated":0,"skipped":2}'::jsonb THEN RAISE EXCEPTION 'Legacy import counts: %',result; END IF;
  IF (SELECT e.estado||':'||e.version FROM administracion.estados_orden_compra e JOIN administracion.documentos d ON d.id=e.documento_id
-  WHERE d.numero='QA-PO-UNIFIED-ORDER-2' AND d.empresa_id='00013503-0000-0000-0000-000000000001')<>'completada:1' THEN
+  WHERE d.id=current_setting('qa.po2')::uuid AND d.empresa_id='00013503-0000-0000-0000-000000000001')<>'completada:1' THEN
   RAISE EXCEPTION 'Legacy row not migrated'; END IF;
  IF NOT EXISTS(SELECT 1 FROM administracion.historial_estados_orden_compra h JOIN administracion.documentos d ON d.id=h.documento_id
-  WHERE d.numero='QA-PO-UNIFIED-ORDER-2' AND h.origen_modulo='migracion' AND h.estado_anterior='borrador' AND h.estado_nuevo='completada') THEN
+  WHERE d.id=current_setting('qa.po2')::uuid AND h.origen_modulo='migracion' AND h.estado_anterior='borrador' AND h.estado_nuevo='completada') THEN
   RAISE EXCEPTION 'Legacy history missing'; END IF;
  -- The older legacy value did not overwrite the newer unified one.
  IF (SELECT estado FROM administracion.estados_orden_compra e JOIN administracion.documentos d ON d.id=e.documento_id
-  WHERE d.numero='QA-PO-UNIFIED-ORDER' AND d.empresa_id='00013503-0000-0000-0000-000000000001')<>'recibida' THEN
+  WHERE d.id=current_setting('qa.po')::uuid AND d.empresa_id='00013503-0000-0000-0000-000000000001')<>'recibida' THEN
   RAISE EXCEPTION 'Older legacy value overwrote unified status'; END IF;
  IF current_setting('app.current_tenant_id',true)<>'00013502-0000-0000-0000-000000000001' THEN RAISE EXCEPTION 'Import leaked context'; END IF;
  IF (SELECT status FROM operaciones.orden_compra_recepcion_estado v JOIN administracion.documentos d ON d.id=v.purchase_order_id
-  WHERE d.numero='QA-PO-UNIFIED-ORDER-2')<>'completado' THEN RAISE EXCEPTION 'Compatibility view wrong'; END IF;
+  WHERE d.id=current_setting('qa.po2')::uuid)<>'completado' THEN RAISE EXCEPTION 'Compatibility view wrong'; END IF;
 END $$;
-SELECT set_config('qa.po',(SELECT id::text FROM administracion.documentos WHERE empresa_id='00013503-0000-0000-0000-000000000001' AND numero='QA-PO-UNIFIED-ORDER'),true);
 -- TEMP (136): with purchases.read, Finanzas or Inventario may move the status without write capabilities.
 UPDATE plataforma.user_tenants SET permissions_override='{"administration.purchases.write":false}'::jsonb
  WHERE tenant_id='00013502-0000-0000-0000-000000000001';

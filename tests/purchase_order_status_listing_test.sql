@@ -42,7 +42,7 @@ BEGIN
  result:=administracion.purchase_order_list_by_status(company,'completada');
  IF jsonb_array_length(result)<>2 OR EXISTS(SELECT 1 FROM jsonb_array_elements(result) x WHERE x->>'estado'<>'completada' OR x->>'clase'<>'orden_compra') THEN
   RAISE EXCEPTION 'Completed listing wrong'; END IF;
- IF NOT EXISTS(SELECT 1 FROM jsonb_array_elements(result) x WHERE x->>'numero'='QA-LIST-O1' AND x->>'proveedor'='QA PO listing supplier' AND x->>'moneda'='USD' AND x->>'total'='10' AND x ? 'nodo' AND x ? 'fecha') THEN
+ IF NOT EXISTS(SELECT 1 FROM jsonb_array_elements(result) x WHERE (x->>'numero')=(order1->>'numero') AND x->>'proveedor'='QA PO listing supplier' AND x->>'moneda'='USD' AND x->>'total'='10' AND x ? 'nodo' AND x ? 'fecha') THEN
   RAISE EXCEPTION 'Completed listing lacks Compras fields'; END IF;
  IF jsonb_typeof(result->0->'lineas')<>'null' THEN RAISE EXCEPTION 'List must not carry lines'; END IF;
  IF jsonb_array_length(administracion.purchase_order_list_by_status(company,'transito'))<>1 THEN RAISE EXCEPTION 'Transit listing wrong'; END IF;
