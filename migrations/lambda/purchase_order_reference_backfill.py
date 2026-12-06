@@ -103,12 +103,10 @@ def execute(connection, event, context):
                     "orders": [
                 {"id": str(row[0]), "date": str(row[1]), "reference": proposed[str(row[0])],
                  "already_assigned": bool(row[2]), "closed": bool(row[4]), "version": int(row[5]),
-                 "node": str(row[6])} for row in orders]}
+                 "node": str(row[6]), "downstream_documents": int(row[7])} for row in orders]}
 
         if any(bool(row[4]) for row in orders):
             raise ValueError("A target order is sealed; no rows were modified")
-        if any(int(row[7]) for row in orders):
-            raise ValueError("A target order has downstream documents; no rows were modified")
         owners = connection.run(
             "SELECT ut.user_id::text FROM plataforma.user_tenants ut "
             "JOIN plataforma.roles r ON r.id=ut.role_id "
@@ -141,6 +139,8 @@ def execute(connection, event, context):
                 if str(current) != reference:
                     raise ValueError("A target order has a conflicting reference; no rows modified")
                 continue
+            # This changes only the missing internal reference. Existing
+            # receipts/invoices keep the same order id and their contents.
             result = connection.run(
                 "UPDATE administracion.documentos SET numero=:reference,version=version+1 "
                 "WHERE id=:id AND tenant_id=:tenant AND empresa_id=:company "
