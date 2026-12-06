@@ -34,6 +34,8 @@ concede acceso directo a `mastererp_app`.
 `081_storefront_zero_inventory_visibility.sql` publica productos activos aunque
 Inventario aún no tenga existencias para el nodo, proyectándolos con
 `available = 0`. No crea stock ni modifica la validación de reservas/checkout.
+`175_storefront_catalog_pagination.sql` permite que la tienda pública recupere
+el catálogo completo con páginas estables de hasta 200 productos.
 `083_storefront_customer_identity_reclaim.sql` permite que una invitación
 explícita sustituya un autorregistro `WEB-*` únicamente cuando permanece vacío.
 Rechaza pedidos, direcciones, métodos de pago, perfil modificado o referencias
