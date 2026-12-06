@@ -5,6 +5,7 @@ import re
 OPERATIONS_MIGRATION_NUMBERS = frozenset(range(152, 166)) | frozenset({167, 168, 169, 170})
 INSTALLATION_MIGRATION_NUMBERS = frozenset({166})
 CATALOG_MIGRATION_NUMBERS = frozenset({173})
+CATALOG_MIGRATION_FILES = frozenset({"175_storefront_catalog_pagination.sql"})
 
 
 def migration_number(path):
@@ -13,6 +14,8 @@ def migration_number(path):
 
 
 def migration_batch(path):
+    if path.rsplit("/", 1)[-1] in CATALOG_MIGRATION_FILES:
+        return "catalog"
     number = migration_number(path)
     if number in OPERATIONS_MIGRATION_NUMBERS:
         return "operations"
