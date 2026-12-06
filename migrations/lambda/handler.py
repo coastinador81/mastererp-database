@@ -136,6 +136,7 @@ SCHEMA_FILES = (
     "167_paypal_provider_connection.sql", "168_paypal_payment_attempts.sql", "169_paypal_store_checkout.sql", "170_payment_provider_currencies.sql", "171_supplier_company_nodes.sql",
     "172_inventory_receipt_posts_stock_and_purchase_cost.sql",
     "173_inventory_catalog_pagination.sql", "174_purchase_order_auto_reference.sql",
+    "175_inventory_receipt_uses_registered_supplier_invoice.sql",
 )
 CONFIRMED_BASELINE_SCHEMAS = (
     '015_frontend_context.sql',
@@ -425,7 +426,7 @@ def lambda_handler(event, context):
     original_presentation = event.get("action") in ("apply_original_presentation_model", "validate_original_presentation_candidate")
     inventory_receipts = event.get("action") in ("apply_inventory_receipts_model", "validate_inventory_receipts_candidate")
     installation_schema = ("102_installation_resource_sets.sql","103_installation_plan_guards.sql","104_installation_control_access.sql","106_installation_deployment_runs.sql","107_deployment_plan_supersession.sql","108_deployment_run_superseded_status.sql","109_no_mutation_adoption_completion.sql","110_control_plane_service_access.sql","140_control_plane_customer_creation.sql","142_tenant_owner_assignment.sql","144_confirmed_tenant_owner_registration.sql","145_frontend_context_company_visibility.sql","146_frontend_context_company_projection.sql","147_frontend_context_company_locale.sql","151_customer_installation_activation_gate.sql") + schema_files_for_batch(SCHEMA_FILES, "installation")
-    inventory_receipt_schema = ("141_inventory_purchase_receipt_count.sql", "143_inventory_receipt_close.sql", "172_inventory_receipt_posts_stock_and_purchase_cost.sql")
+    inventory_receipt_schema = ("141_inventory_purchase_receipt_count.sql", "143_inventory_receipt_close.sql", "172_inventory_receipt_posts_stock_and_purchase_cost.sql", "175_inventory_receipt_uses_registered_supplier_invoice.sql")
     selected_schema = inventory_receipt_schema if inventory_receipts else installation_schema if installation else ("071_catalog_product_relations.sql","072_catalog_pagination.sql","073_catalog_inventory_product_visibility.sql","074_storefront_nodes_variants.sql","075_canonical_exchange_rates.sql","076_company_fiscal_frontend_context.sql","077_company_fiscal_profile.sql","079_inventory_product_category.sql","080_inventory_product_preferred_supplier.sql","081_storefront_zero_inventory_visibility.sql","082_catalog_product_preferred_supplier_listing.sql","083_storefront_customer_identity_reclaim.sql","173_inventory_catalog_pagination.sql") if catalog else applied_schema[1:] if operations else applied_schema[:1]
     selected_tests = (("catalog_products_test.sql","catalog_brands_suppliers_test.sql","catalog_product_relations_test.sql","catalog_pagination_test.sql","catalog_inventory_product_visibility_test.sql","storefront_customer_identity_test.sql","storefront_customer_reclaim_test.sql","canonical_exchange_rates_test.sql","company_fiscal_profile_test.sql") if catalog else ("operations_orders_test.sql", "operations_fulfillment_ecommerce_test.sql",
                        "storefront_store_payment_methods_test.sql", "operations_order_returns_test.sql",
