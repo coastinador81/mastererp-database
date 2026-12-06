@@ -21,8 +21,13 @@ DO $$ BEGIN
   NOT LIKE '%metodo_entrega_cotizar%' THEN
   RAISE EXCEPTION 'Checkout does not recalculate the canonical quote'; END IF;
  IF pg_get_functiondef('ventas_digitales.checkout_metodo_entrega_crear(text,text,text,jsonb,jsonb,uuid,jsonb,character varying,uuid)'::regprocedure)
-  LIKE '%RETURN ventas_digitales.checkout_pickup_crear(%' THEN
-  RAISE EXCEPTION 'Pickup checkout recursively dispatches to its compatibility wrapper'; END IF;
+  NOT LIKE '%RETURN ventas_digitales.checkout_pickup_crear(%' THEN
+  RAISE EXCEPTION 'Pickup checkout does not use its dedicated contract'; END IF;
+ IF pg_get_functiondef('ventas_digitales.checkout_pickup_crear(text,text,text,jsonb,uuid,jsonb,character varying,uuid)'::regprocedure)
+  NOT LIKE '%ventas_digitales.checkout_crear(%'
+  OR pg_get_functiondef('ventas_digitales.checkout_pickup_crear(text,text,text,jsonb,uuid,jsonb,character varying,uuid)'::regprocedure)
+  LIKE '%checkout_metodo_entrega_crear(%' THEN
+  RAISE EXCEPTION 'Pickup checkout does not call the shared checkout directly'; END IF;
  IF pg_get_functiondef('ventas_digitales.metodo_entrega_cotizar(text,uuid,uuid,numeric,jsonb)'::regprocedure)
   NOT LIKE '%selected.store_currency%' THEN
   RAISE EXCEPTION 'Pickup quote does not use the store currency'; END IF;
