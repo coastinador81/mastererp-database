@@ -135,7 +135,7 @@ SCHEMA_FILES = (
     "154_transport_company_currency.sql", "155_storefront_pickup_checkout_dispatch.sql", "156_storefront_pickup_checkout_recursion.sql", "157_eur_currency_reference.sql", "158_stripe_store_payment_methods.sql", "159_stripe_async_checkout_lifecycle.sql", "160_stripe_detected_payment_methods.sql", "161_delivery_pricing_company_currency.sql", "162_frontend_context_company_currency.sql", "163_user_company_store_preference.sql", "164_delete_empty_draft_store.sql", "165_storefront_domain_lifecycle.sql", "166_customer_connection_secret_references.sql",
     "167_paypal_provider_connection.sql", "168_paypal_payment_attempts.sql", "169_paypal_store_checkout.sql", "170_payment_provider_currencies.sql", "171_supplier_company_nodes.sql",
     "172_inventory_receipt_posts_stock_and_purchase_cost.sql",
-    "173_inventory_catalog_pagination.sql",
+    "173_inventory_catalog_pagination.sql", "174_purchase_order_auto_reference.sql",
 )
 CONFIRMED_BASELINE_SCHEMAS = (
     '015_frontend_context.sql',
@@ -392,6 +392,12 @@ def lambda_handler(event, context):
             return configure_payments(connection, event, context)
         finally:
             connection.close()
+    if event.get("action") == "purchase_order_reference_backfill":
+        from purchase_order_reference_backfill import execute
+        try:
+            return execute(connection, event, context)
+        finally:
+            connection.close()
     if event.get("action", "apply_model") not in ("apply_model", "apply_purchase_suggestions_model", "validate_purchase_suggestions_candidate", "apply_core_binding_model", "validate_core_binding_candidate", "validate_common_party_code_candidate", "validate_customer_admin_candidate", "apply_operations_model", "validate_operations_candidate", "apply_catalog_model", "validate_catalog_candidate", "apply_supplier_model", "validate_supplier_candidate", "apply_installation_model", "validate_installation_candidate", "apply_original_presentation_model", "validate_original_presentation_candidate", "apply_inventory_receipts_model", "validate_inventory_receipts_candidate"):
         connection.close()
         raise ValueError("Unsupported migration action")
@@ -434,8 +440,8 @@ def lambda_handler(event, context):
         selected_schema = ("171_supplier_company_nodes.sql",)
         selected_tests = ("supplier_company_nodes_test.sql",)
     if event.get("action") in ("apply_purchase_suggestions_model", "validate_purchase_suggestions_candidate"):
-        selected_schema = ("132_purchase_suggestion_order_status.sql", "133_purchase_order_manual_status.sql", "134_purchase_order_status_listing.sql", "135_unify_purchase_order_status.sql", "136_purchase_order_status_open_write.sql", "137_purchase_suggestion_open_write.sql", "138_ecommerce_purchase_orders.sql", "139_ecommerce_purchase_cost_review.sql")
-        selected_tests = ("finance_purchase_suggestions_test.sql", "finance_chief_purchase_suggestions_test.sql", "purchase_order_manual_status_test.sql", "purchase_order_status_listing_test.sql", "purchase_order_status_unification_test.sql", "ecommerce_purchase_orders_test.sql", "ecommerce_purchase_cost_review_test.sql")
+        selected_schema = ("132_purchase_suggestion_order_status.sql", "133_purchase_order_manual_status.sql", "134_purchase_order_status_listing.sql", "135_unify_purchase_order_status.sql", "136_purchase_order_status_open_write.sql", "137_purchase_suggestion_open_write.sql", "138_ecommerce_purchase_orders.sql", "139_ecommerce_purchase_cost_review.sql", "174_purchase_order_auto_reference.sql")
+        selected_tests = ("finance_purchase_suggestions_test.sql", "finance_chief_purchase_suggestions_test.sql", "purchase_order_manual_status_test.sql", "purchase_order_status_listing_test.sql", "purchase_order_status_unification_test.sql", "ecommerce_purchase_orders_test.sql", "ecommerce_purchase_cost_review_test.sql", "purchase_drafts_test.sql")
     if event.get("action") in ("apply_core_binding_model", "validate_core_binding_candidate"):
         selected_schema = ("130_uonify_core_default_binding.sql",)
         selected_tests = ("uonify_core_default_binding_test.sql",)

@@ -50,6 +50,8 @@ BEGIN
  PERFORM set_config('app.current_operation','administracion.documento.orden_compra.crear',true);
  body:=body||jsonb_build_object('origen_id',request->>'id','numero','QA-PURCHASE-ORDER');
  purchase_order:=administracion.purchase_write(company,'orden_compra',NULL,NULL,'qa-purchase-order',body);
+ IF purchase_order->>'numero' !~ ('^OC-'||substring(body->>'fecha',1,4)||'-[0-9]{6}$') THEN
+  RAISE EXCEPTION 'Purchase order reference was not generated from its order year'; END IF;
  caught:=false;
  BEGIN PERFORM administracion.purchase_write(company,'orden_compra',NULL,NULL,'qa-purchase-order-duplicate',body||'{"numero":"OTHER"}');
  EXCEPTION WHEN unique_violation THEN caught:=true; END;
