@@ -32,6 +32,7 @@ def package(destination, dependencies):
     files["sales_validation.py"] = handler.with_name("sales_validation.py")
     files["sales_concurrency.py"] = handler.with_name("sales_concurrency.py")
     files["purchase_suggestion_validation.py"] = handler.with_name("purchase_suggestion_validation.py")
+    files["purchase_order_reference_backfill.py"] = handler.with_name("purchase_order_reference_backfill.py")
     files["sales_http_fixture.py"] = handler.with_name("sales_http_fixture.py")
     files["uonify_access.py"] = handler.with_name("uonify_access.py")
     for source in (root / "tests/administration").glob("*.sql"):
