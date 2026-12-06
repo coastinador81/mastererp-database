@@ -79,6 +79,7 @@ def batch_for_paths(requested,paths):
     numbered={migration_batch(p) for p in paths if p.startswith('schema/')}
     if 'installation' in numbered:return 'installation'
     if 'operations' in numbered:return 'operations'
+    if 'catalog' in numbered:return 'catalog'
     if any(p in ('tests/delivery_pricing_company_currency_test.sql','tests/user_company_store_preference_test.sql','tests/delete_empty_draft_store_test.sql','tests/storefront_domain_lifecycle_test.sql') for p in paths):return 'operations'
     if any(p in ('schema/141_inventory_purchase_receipt_count.sql','schema/143_inventory_receipt_close.sql') for p in paths):return 'inventory_receipts'
     if any(p in ('schema/130_uonify_core_default_binding.sql','tests/uonify_core_default_binding_test.sql') for p in paths):return 'core_binding'
