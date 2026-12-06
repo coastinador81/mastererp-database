@@ -142,6 +142,7 @@ SCHEMA_FILES = (
     "177_inventory_receipt_uses_supplier_invoice_cost.sql",
     "178_storefront_delivery_currency_diagnostic.sql",
     "179_storefront_pickup_checkout_contract.sql",
+    "180_storefront_pickup_coordinate_normalization.sql",
 )
 CONFIRMED_BASELINE_SCHEMAS = (
     '015_frontend_context.sql',
