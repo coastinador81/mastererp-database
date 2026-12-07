@@ -81,10 +81,10 @@ BEGIN
  definition:=replace(definition,legacy_call,$new$-- pickup_without_geocoding
  -- Keep the previous fingerprint when the older pickup request was valid.
  IF length(btrim(COALESCE(selection.ubicacion->>'address',''))) BETWEEN 5 AND 500
-  AND CASE WHEN COALESCE(selection.ubicacion->>'latitude','') ~ '^-?[0-9]{1,3}([.][0-9]{1,10})?$'
-    THEN (selection.ubicacion->>'latitude')::numeric END BETWEEN -90 AND 90
-  AND CASE WHEN COALESCE(selection.ubicacion->>'longitude','') ~ '^-?[0-9]{1,3}([.][0-9]{1,10})?$'
-    THEN (selection.ubicacion->>'longitude')::numeric END BETWEEN -180 AND 180 THEN
+  AND (CASE WHEN COALESCE(selection.ubicacion->>'latitude','') ~ '^-?[0-9]{1,3}([.][0-9]{1,10})?$'
+    THEN (selection.ubicacion->>'latitude')::numeric END) BETWEEN -90 AND 90
+  AND (CASE WHEN COALESCE(selection.ubicacion->>'longitude','') ~ '^-?[0-9]{1,3}([.][0-9]{1,10})?$'
+    THEN (selection.ubicacion->>'longitude')::numeric END) BETWEEN -180 AND 180 THEN
   legacy_delivery:=jsonb_build_object(
    'address',selection.ubicacion->>'address',
    'latitude',(selection.ubicacion->>'latitude')::numeric,
