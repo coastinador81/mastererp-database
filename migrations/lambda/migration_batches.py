@@ -6,6 +6,10 @@ OPERATIONS_MIGRATION_NUMBERS = frozenset(range(152, 166)) | frozenset({167, 168,
 INSTALLATION_MIGRATION_NUMBERS = frozenset({166})
 CATALOG_MIGRATION_NUMBERS = frozenset({173})
 CATALOG_MIGRATION_FILES = frozenset({"175_storefront_catalog_pagination.sql"})
+FRONTEND_CONTEXT_SCHEMA = (
+    "146_frontend_context_company_projection.sql",
+    "162_frontend_context_company_currency.sql",
+)
 
 
 def migration_number(path):

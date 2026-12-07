@@ -20,6 +20,7 @@ on:
       - 'tests/**'
       - 'migrations/lambda/**'
       - 'scripts/package_migrator.py'
+      - 'scripts/test_frontend_context_manifest.py'
       - '.github/workflows/apply-dev-database.yml'
       - '.github/workflows/deploy-migrator.yml'
 
@@ -43,6 +44,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Check frontend context migration composition
+        run: python -m unittest discover -s scripts -p test_frontend_context_manifest.py
       - name: Decide whether SQL/model validation changed
         id: classify
         env:
