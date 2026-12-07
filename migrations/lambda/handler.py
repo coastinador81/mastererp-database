@@ -144,6 +144,7 @@ SCHEMA_FILES = (
     "179_storefront_pickup_checkout_contract.sql",
     "180_storefront_pickup_coordinate_normalization.sql",
     "181_storefront_pickup_without_geocoding.sql",
+    "182_order_confirmation_payment_methods.sql",
 )
 CONFIRMED_BASELINE_SCHEMAS = (
     '015_frontend_context.sql',
