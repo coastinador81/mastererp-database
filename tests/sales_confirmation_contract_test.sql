@@ -143,4 +143,18 @@ BEGIN
  SET CONSTRAINTS ALL IMMEDIATE;
 END $$;
 
+
+RESET ROLE;
+UPDATE operaciones.pedidos SET estado='CANCELLED',version=version+1
+ WHERE id='00014608-0000-0000-0000-000000000001';
+UPDATE catalogo.reservas_inventario SET estado='REVERSED'
+ WHERE id='00014609-0000-0000-0000-000000000001';
+SET LOCAL ROLE mastererp_app;
+DO $$ DECLARE result jsonb; BEGIN
+ PERFORM set_config('app.current_operation','administracion.venta.anular',true);
+ result:=administracion.venta_anular('00014603-0000-0000-0000-000000000001',
+  '00014608-0000-0000-0000-000000000001',1,'FAILED_DELIVERY_RETURN_RECEIVED');
+ IF result->>'estado' IS DISTINCT FROM 'CANCELLED' THEN
+  RAISE EXCEPTION 'Reversed inventory reservation must allow sale cancellation'; END IF;
+END $$;
 ROLLBACK;
