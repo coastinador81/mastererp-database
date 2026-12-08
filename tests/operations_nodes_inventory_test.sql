@@ -17,6 +17,41 @@ INSERT INTO operaciones.nodos(id,tenant_id,empresa_id,estado,configuracion,cread
 INSERT INTO catalogo.productos(id,tenant_id,codigo,nombre,precio,estado) VALUES('00007005-0000-0000-0000-000000000001','00007002-0000-0000-0000-000000000001','PRD-ONE','Product',10,'ACTIVE');
 INSERT INTO catalogo.productos(id,tenant_id,codigo,nombre,precio,estado) VALUES('00007005-0000-0000-0000-000000000002','00007002-0000-0000-0000-000000000001','PRD-ZERO','Zero Product',10,'ACTIVE');
 SELECT set_config('app.current_user_id','00007001-0000-0000-0000-000000000001',true),set_config('app.current_tenant_id','00007002-0000-0000-0000-000000000001',true),set_config('app.current_company_id','00007003-0000-0000-0000-000000000001',true),set_config('app.correlation_id','00007006-0000-0000-0000-000000000001',true),set_config('app.current_operation','operations.nodes.configure',true);
+DELETE FROM plataforma.role_permissions
+ WHERE role_id=(SELECT id FROM plataforma.roles WHERE code='qa-nodes-inventory')
+ AND permission_code='operations.nodes.write';
+SET LOCAL ROLE mastererp_app;
+DO $$
+DECLARE company uuid:='00007003-0000-0000-0000-000000000001';
+ archived_node uuid:='00007004-0000-0000-0000-000000000003';
+BEGIN
+ IF plataforma.has_current_tenant_permission('operations.nodes.write')
+ OR NOT plataforma.has_current_tenant_permission('operations.nodes.read') THEN
+  RAISE EXCEPTION 'Node reader must have read access only';
+ END IF;
+ PERFORM set_config('app.current_operation','operations.nodes.read',true);
+ IF jsonb_array_length(operaciones.nodos_leer(company,NULL,'ARCHIVED',50))<>2 THEN
+  RAISE EXCEPTION 'Read-only node archive filter is unavailable'; END IF;
+ PERFORM set_config('app.current_operation','operations.nodes.create',true);
+ BEGIN
+  PERFORM operaciones.nodo_crear(company,'{"code":"QA-DENIED","name":"QA denied","branch_type":"warehouse","country_code":"US"}','qa-node-denied');
+  RAISE EXCEPTION 'Read-only operator created a node';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ PERFORM set_config('app.current_operation','operations.nodes.archive',true);
+ BEGIN
+  PERFORM operaciones.nodo_archivar(company,'00007004-0000-0000-0000-000000000001',1,'QA permission check');
+  RAISE EXCEPTION 'Read-only operator archived a node';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ PERFORM set_config('app.current_operation','operations.nodes.restore',true);
+ BEGIN
+  PERFORM operaciones.nodo_restaurar(company,archived_node,1,'QA permission check');
+  RAISE EXCEPTION 'Read-only operator restored a node';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+END $$;
+RESET ROLE;
+INSERT INTO plataforma.role_permissions(role_id,permission_code)
+ SELECT id,'operations.nodes.write' FROM plataforma.roles WHERE code='qa-nodes-inventory';
+SELECT set_config('app.current_operation','operations.nodes.configure',true);
 SET LOCAL ROLE mastererp_app;
 DO $$ DECLARE item jsonb; reservation jsonb; caught boolean:=false; BEGIN
  item:=operaciones.nodo_configurar('00007003-0000-0000-0000-000000000001','00007004-0000-0000-0000-000000000001','{"accepts_orders":true,"coverage_radius_km":5,"daily_capacity":100}');

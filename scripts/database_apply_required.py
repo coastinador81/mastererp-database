@@ -57,6 +57,7 @@ OPERATIONS_PATHS={
     'schema/164_delete_empty_draft_store.sql',
     'schema/165_storefront_domain_lifecycle.sql',
     'tests/operations_fulfillment_ecommerce_test.sql',
+    'tests/operations_nodes_inventory_test.sql',
     'tests/storefront_store_payment_methods_test.sql',
     'tests/finance_payment_reference_conflicts_test.sql',
     'tests/operations_route_archive_test.sql',

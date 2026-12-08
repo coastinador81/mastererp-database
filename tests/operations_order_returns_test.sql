@@ -54,15 +54,24 @@ SET LOCAL ROLE mastererp_app;
 DO $$ DECLARE result jsonb; return_id uuid; return_item uuid; BEGIN
  result:=operaciones.devolucion_solicitar('00016303-0000-0000-0000-000000000001',
   '00016308-0000-0000-0000-000000000001',
-  '[{"order_item_id":"00016309-0000-0000-0000-000000000001","quantity":1}]','Producto defectuoso','return-request-key');
- IF result->>'status'<>'REQUESTED' OR result->'items'->0->>'requested_quantity'<>'1' THEN
+  '[{"order_item_id":"00016309-0000-0000-0000-000000000001","quantity":2}]','Producto defectuoso','return-request-key');
+ IF result->>'status'<>'REQUESTED' OR result->'items'->0->>'requested_quantity'<>'2' THEN
   RAISE EXCEPTION 'Return request mismatch'; END IF;
  return_id:=(result->>'id')::uuid; return_item:=(result->'items'->0->>'id')::uuid;
  PERFORM set_config('app.current_operation','operations.returns.authorize',true);
  result:=operaciones.devolucion_decidir('00016303-0000-0000-0000-000000000001',return_id,1,'AUTHORIZED','Devolución aprobada');
- IF result->>'status'<>'AUTHORIZED' OR result->'items'->0->>'authorized_quantity'<>'1' THEN
+ IF result->>'status'<>'AUTHORIZED' OR result->'items'->0->>'authorized_quantity'<>'2' THEN
   RAISE EXCEPTION 'Return authorization mismatch'; END IF;
  PERFORM set_config('app.current_operation','catalog.inventory.returns.receive',true);
+ BEGIN
+  PERFORM operaciones.devolucion_recibir('00016303-0000-0000-0000-000000000001',return_id,2,
+   '00016304-0000-0000-0000-000000000001',jsonb_build_array(jsonb_build_object('return_item_id',return_item,
+   'received_quantity',1,'restocked_quantity',1,'condition','DAMAGED')),'Mercancía dañada');
+  RAISE EXCEPTION 'Damaged item was accepted into sellable stock';
+ EXCEPTION WHEN check_violation THEN NULL; END;
+ IF (catalogo.inventario_leer('00016303-0000-0000-0000-000000000001','00016304-0000-0000-0000-000000000001',
+  '00016307-0000-0000-0000-000000000001')->>'stock')::numeric<>5 THEN
+  RAISE EXCEPTION 'Rejected receipt changed stock'; END IF;
  result:=operaciones.devolucion_recibir('00016303-0000-0000-0000-000000000001',return_id,2,
   '00016304-0000-0000-0000-000000000001',jsonb_build_array(jsonb_build_object('return_item_id',return_item,
   'received_quantity',1,'restocked_quantity',1,'condition','SELLABLE')),'Recepción física verificada');
