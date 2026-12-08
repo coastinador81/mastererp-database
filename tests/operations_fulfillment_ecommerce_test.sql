@@ -86,18 +86,37 @@ DO $$ DECLARE item jsonb; route jsonb; store jsonb; rid uuid; stock_before numer
  PERFORM set_config('app.current_operation','operations.orders.cancel',true);
  stock_before:=(catalogo.inventario_leer('00008003-0000-0000-0000-000000000001',
   '00008004-0000-0000-0000-000000000001','00008006-0000-0000-0000-000000000001')->>'stock')::numeric;
- item:=operaciones.pedido_cancelar('00008003-0000-0000-0000-000000000001',
-  '00008008-0000-0000-0000-000000000004',3,'FAILED_DELIVERY_RETURN_RECEIVED','Recepción física completa en el nodo');
+ PERFORM set_config('app.current_operation','operations.orders.transition',true);
+ item:=operaciones.retorno_entrega_fallida_registrar('00008003-0000-0000-0000-000000000001',
+  '00008008-0000-0000-0000-000000000004',3,
+  '[{"product_id":"00008006-0000-0000-0000-000000000001","sellable":0.25,"damaged":0.25,"lost":0}]',
+  'Recepción de prueba parcial','qa-failed-partial-first');
+ IF item->>'status'<>'READY' OR item->>'version'<>'4'
+ OR (operaciones.retorno_entrega_fallida_leer('00008003-0000-0000-0000-000000000001',
+  '00008008-0000-0000-0000-000000000004')->0->>'pending')::numeric IS DISTINCT FROM 0.5
+ THEN RAISE EXCEPTION 'Partial receipt must leave remaining units open'; END IF;
+ PERFORM operaciones.retorno_entrega_fallida_registrar('00008003-0000-0000-0000-000000000001',
+  '00008008-0000-0000-0000-000000000004',3,
+  '[{"product_id":"00008006-0000-0000-0000-000000000001","sellable":0.25,"damaged":0.25,"lost":0}]',
+  'Recepción de prueba parcial','qa-failed-partial-first');
+ BEGIN
+  PERFORM operaciones.retorno_entrega_fallida_registrar('00008003-0000-0000-0000-000000000001',
+   '00008008-0000-0000-0000-000000000004',4,
+   '[{"product_id":"00008006-0000-0000-0000-000000000001","sellable":1,"damaged":0,"lost":0}]',
+   'Excede lo pendiente','qa-failed-partial-over');
+  RAISE EXCEPTION 'Excess receipt was accepted';
+ EXCEPTION WHEN check_violation THEN NULL; END;
+ item:=operaciones.retorno_entrega_fallida_registrar('00008003-0000-0000-0000-000000000001',
+  '00008008-0000-0000-0000-000000000004',4,
+  '[{"product_id":"00008006-0000-0000-0000-000000000001","sellable":0,"damaged":0,"lost":0.5}]',
+  'Faltante conciliado como merma','qa-failed-partial-last');
  IF item->>'status'<>'CANCELLED' OR item->'inventory'->>'status'<>'REVERSED'
   OR operaciones.preparacion_leer('00008003-0000-0000-0000-000000000001','00008008-0000-0000-0000-000000000004')->>'status'<>'CANCELLED'
  THEN RAISE EXCEPTION 'Physical return cancellation mismatch'; END IF;
- IF NOT item->'history' @> '[{"reason":"FAILED_DELIVERY_RETURN_RECEIVED"}]' THEN
-  RAISE EXCEPTION 'Physical return evidence is missing from history'; END IF;
- item:=operaciones.pedido_cancelar('00008003-0000-0000-0000-000000000001',
-  '00008008-0000-0000-0000-000000000004',3,'FAILED_DELIVERY_RETURN_RECEIVED','Recepción física completa en el nodo');
- IF item->>'status'<>'CANCELLED' OR (catalogo.inventario_leer('00008003-0000-0000-0000-000000000001',
-  '00008004-0000-0000-0000-000000000001','00008006-0000-0000-0000-000000000001')->>'stock')::numeric <> stock_before+1
- THEN RAISE EXCEPTION 'Physical return stock must be restored once'; END IF;
+ IF NOT item->'history' @> '[{"reason":"FAILED_DELIVERY_RETURN_RECEIVED"}]'
+ OR (catalogo.inventario_leer('00008003-0000-0000-0000-000000000001',
+  '00008004-0000-0000-0000-000000000001','00008006-0000-0000-0000-000000000001')->>'stock')::numeric IS DISTINCT FROM stock_before+0.25
+ THEN RAISE EXCEPTION 'Only sellable units must be restored once'; END IF;
  PERFORM set_config('app.current_operation','operations.preparation.start',true);
  item:=operaciones.preparacion_iniciar('00008003-0000-0000-0000-000000000001','00008008-0000-0000-0000-000000000001','00008004-0000-0000-0000-000000000001',1);
  PERFORM set_config('app.current_operation','operations.preparation.item.update',true);

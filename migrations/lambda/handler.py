@@ -150,6 +150,7 @@ SCHEMA_FILES = (
     "185_sales_cancellation_accepts_reversed_reservation.sql",
     "186_damaged_returns_exclude_sellable_stock.sql",
     "187_return_receipt_zero_quantities.sql",
+    "188_failed_delivery_partial_receipts.sql",
 )
 CONFIRMED_BASELINE_SCHEMAS = (
     '015_frontend_context.sql',
