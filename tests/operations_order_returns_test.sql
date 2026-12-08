@@ -74,11 +74,13 @@ DO $$ DECLARE result jsonb; return_id uuid; return_item uuid; BEGIN
   RAISE EXCEPTION 'Rejected receipt changed stock'; END IF;
  result:=operaciones.devolucion_recibir('00016303-0000-0000-0000-000000000001',return_id,2,
   '00016304-0000-0000-0000-000000000001',jsonb_build_array(jsonb_build_object('return_item_id',return_item,
-  'received_quantity',1,'restocked_quantity',1,'condition','SELLABLE')),'Recepción física verificada');
- IF result->>'status'<>'RECEIVED' OR result->'items'->0->>'restocked_quantity'<>'1' THEN
-  RAISE EXCEPTION 'Return receipt mismatch'; END IF;
+  'received_quantity',1,'restocked_quantity',0,'condition','DAMAGED')),'Recepción parcial dañada verificada');
+ IF result->>'status'<>'RECEIVED'
+ OR (result->'items'->0->>'received_quantity')::numeric IS DISTINCT FROM 1
+ OR (result->'items'->0->>'restocked_quantity')::numeric IS DISTINCT FROM 0 THEN
+  RAISE EXCEPTION 'Partial damaged return receipt mismatch'; END IF;
  IF (catalogo.inventario_leer('00016303-0000-0000-0000-000000000001','00016304-0000-0000-0000-000000000001',
-  '00016307-0000-0000-0000-000000000001')->>'stock')::numeric<>6 THEN RAISE EXCEPTION 'Return stock mismatch'; END IF;
+  '00016307-0000-0000-0000-000000000001')->>'stock')::numeric<>5 THEN RAISE EXCEPTION 'Damaged return changed stock'; END IF;
  PERFORM set_config('app.current_operation','administration.returns.settle',true);
  BEGIN PERFORM operaciones.devolucion_completar('00016303-0000-0000-0000-000000000001',return_id,3,
   '00016311-0000-0000-0000-000000000001','00016312-0000-0000-0000-000000000001','Referencias inexistentes');
