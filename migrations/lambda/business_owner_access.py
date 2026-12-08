@@ -1,4 +1,5 @@
 """Explicit DEV owner membership provisioning; no role grants or other tenants changed."""
+import hashlib
 import json
 from uuid import UUID, uuid4
 from dev_validation import ISSUER, _dev_guard
@@ -9,7 +10,7 @@ def provision(connection, event, context):
     _dev_guard(context)
     if (event.get('tenant_code') != 'tumandaito' or event.get('issuer') != ISSUER
             or event.get('role_code') != 'tenant.owner' or event.get('full_catalog_access') is not True
-            or event.get('operation') not in ('inspect', 'apply')):
+            or event.get('operation') not in ('inspect', 'apply', 'promote')):
         raise ValueError('Explicit Tumandaito owner contract required')
     subject = str(UUID(str(event.get('subject', ''))))
     approver = str(UUID(str(event.get('approved_by_subject', ''))))
@@ -35,13 +36,30 @@ def provision(connection, event, context):
             raise ValueError('Existing active owner approval required')
         phase = 'identity'
         actor, identity = _identity(connection, subject, email)
-        rows = connection.run("SELECT id,role_id,status,permissions_override FROM plataforma.user_tenants WHERE tenant_id=:tenant AND user_id=:actor",
+        rows = connection.run("SELECT ut.id,ut.role_id,ut.status,ut.permissions_override,r.code FROM plataforma.user_tenants ut JOIN plataforma.roles r ON r.id=ut.role_id WHERE ut.tenant_id=:tenant AND ut.user_id=:actor",
                               tenant=tenant, actor=actor)
         role_permissions = {r[0] for r in connection.run('SELECT permission_code FROM plataforma.role_permissions WHERE role_id=:role', role=role)}
         declared = {r[0] for r in connection.run('SELECT code FROM plataforma.permissions')}
         overrides = {code: True for code in sorted(declared - role_permissions)}
-        if rows and (len(rows) != 1 or [str(rows[0][1]), rows[0][2], rows[0][3]] != [role, 'active', overrides]):
+        existing_differs = bool(rows and [str(rows[0][1]), rows[0][2], rows[0][3]] != [role, 'active', overrides])
+        if len(rows) > 1:
+            raise ValueError('Unique membership required')
+        if existing_differs and event['operation'] == 'apply':
             raise ValueError('Existing membership differs; preserved unchanged')
+        if existing_differs:
+            member, role_id, member_status, grants, role_code = rows[0]
+            fingerprint = hashlib.sha256(json.dumps(
+                [str(member), str(role_id), member_status, grants], sort_keys=True,
+            ).encode()).hexdigest()
+            if event['operation'] == 'inspect':
+                connection.run('ROLLBACK')
+                return {'status': 'succeeded', 'operation': 'inspect', 'changed': False,
+                        'membership': member_status, 'current_role': role_code,
+                        'membership_fingerprint': fingerprint, 'tenant_code': 'tumandaito'}
+            if member_status != 'active' or event.get('membership_fingerprint') != fingerprint:
+                raise ValueError('Active membership and matching inspection fingerprint required')
+        elif event['operation'] == 'promote' and not rows:
+            raise ValueError('Existing membership required')
         expected = sorted(declared)
         if not role_permissions:
             raise ValueError('Owner role has no permissions; no grants are added here')
@@ -57,6 +75,19 @@ def provision(connection, event, context):
             member = str(connection.run("""INSERT INTO plataforma.user_tenants(tenant_id,user_id,role_id,status,permissions_override,joined_at)
                 VALUES(:tenant,:actor,:role,'active',CAST(:overrides AS jsonb),transaction_timestamp()) RETURNING id""",
                 tenant=tenant, actor=actor, role=role, overrides=json.dumps(overrides))[0][0])
+            changed = True
+        if existing_differs and event['operation'] == 'promote':
+            phase = 'promote'
+            updated = connection.run("""UPDATE plataforma.user_tenants
+                SET role_id=:role,permissions_override=CAST(:overrides AS jsonb),updated_at=transaction_timestamp()
+                WHERE id=:member AND tenant_id=:tenant AND user_id=:actor AND role_id=:previous_role
+                  AND status='active' AND permissions_override IS NOT DISTINCT FROM CAST(:previous_grants AS jsonb)
+                RETURNING id""", role=role, overrides=json.dumps(overrides), member=str(member),
+                tenant=tenant, actor=actor, previous_role=str(role_id),
+                previous_grants=json.dumps(grants) if grants is not None else None)
+            if len(updated) != 1:
+                raise ValueError('Membership changed; inspect again')
+            member = str(member)
             changed = True
         verified = False
         permissions, modules = [], []
