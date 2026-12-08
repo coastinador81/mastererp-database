@@ -189,9 +189,10 @@ BEGIN
  RETURN operaciones.devoluciones_leer(p_empresa,current.pedido_id,p_devolucion);
 END $$;
 
+-- The operations batch replays this migration after 066 has recorded RESTOCK.
 ALTER TABLE catalogo.movimientos_inventario DROP CONSTRAINT IF EXISTS movimientos_inventario_tipo_check;
 ALTER TABLE catalogo.movimientos_inventario ADD CONSTRAINT movimientos_inventario_tipo_check
- CHECK(tipo IN ('SET','ADJUST','RESERVE','RELEASE','COMMIT','RETURN'));
+ CHECK(tipo IN ('SET','ADJUST','RESERVE','RELEASE','COMMIT','RETURN','RESTOCK'));
 
 CREATE OR REPLACE FUNCTION operaciones.devolucion_recibir(
  p_empresa uuid,p_devolucion uuid,p_version bigint,p_nodo uuid,p_items jsonb,p_detalle text)
