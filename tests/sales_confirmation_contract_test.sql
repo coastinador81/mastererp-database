@@ -45,6 +45,34 @@ INSERT INTO administracion.perfiles_tercero(tenant_id,empresa_id,tercero_id,rol)
 INSERT INTO operaciones.pedido_eventos(tenant_id,empresa_id,pedido_id,estado_nuevo,motivo,actor_id,correlation_id)
  VALUES('00014602-0000-0000-0000-000000000001','00014603-0000-0000-0000-000000000001','00014608-0000-0000-0000-000000000001',
  'PENDING','ORDER_CREATED','00014601-0000-0000-0000-000000000001','00014607-0000-0000-0000-000000000001');
+DELETE FROM plataforma.role_permissions
+ WHERE role_id=(SELECT id FROM plataforma.roles WHERE code='qa-sales-046-sql')
+ AND permission_code='administration.sales.write';
+SET LOCAL ROLE mastererp_app;
+DO $$ BEGIN
+ IF NOT plataforma.has_current_tenant_permission('operations.orders.write')
+ OR plataforma.has_current_tenant_permission('administration.sales.write') THEN
+  RAISE EXCEPTION 'Expected an order operator without financial write access';
+ END IF;
+ PERFORM set_config('app.current_operation','administracion.documento.venta.crear',true);
+ BEGIN
+  PERFORM administracion.venta_desde_pedido(
+   '00014603-0000-0000-0000-000000000001','00014608-0000-0000-0000-000000000001',
+   1,'qa-sales-047-denied',NULL);
+  RAISE EXCEPTION 'Order operator issued a sale without financial permission';
+ EXCEPTION WHEN insufficient_privilege THEN NULL;
+ END;
+END $$;
+RESET ROLE;
+DO $$ BEGIN
+ IF EXISTS (SELECT 1 FROM administracion.ventas_origen WHERE pedido_id='00014608-0000-0000-0000-000000000001')
+ OR NOT EXISTS (SELECT 1 FROM operaciones.pedidos WHERE id='00014608-0000-0000-0000-000000000001' AND estado='PENDING') THEN
+  RAISE EXCEPTION 'Denied confirmation changed the order or left a sale';
+ END IF;
+END $$;
+INSERT INTO plataforma.role_permissions(role_id,permission_code)
+ SELECT id,'administration.sales.write' FROM plataforma.roles WHERE code='qa-sales-046-sql';
+
 DELETE FROM plataforma.role_permissions WHERE role_id IN(SELECT id FROM plataforma.roles WHERE code='qa-sales-046-sql') AND permission_code='operations.orders.write';
 SET LOCAL ROLE mastererp_app;
 DO $$ DECLARE sale jsonb; replay jsonb; caught boolean:=false; BEGIN
