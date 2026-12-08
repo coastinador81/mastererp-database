@@ -36,8 +36,10 @@ def provision(connection, event, context):
             raise ValueError('Existing active owner approval required')
         phase = 'identity'
         actor, identity = _identity(connection, subject, email)
-        rows = connection.run("SELECT ut.id,ut.role_id,ut.status,ut.permissions_override,r.code FROM plataforma.user_tenants ut JOIN plataforma.roles r ON r.id=ut.role_id WHERE ut.tenant_id=:tenant AND ut.user_id=:actor",
-                              tenant=tenant, actor=actor)
+        # Una membresía con permisos directos puede tener role_id nulo.
+        rows = connection.run("""SELECT ut.id,ut.role_id,ut.status,ut.permissions_override,r.code
+            FROM plataforma.user_tenants ut LEFT JOIN plataforma.roles r ON r.id=ut.role_id
+            WHERE ut.tenant_id=:tenant AND ut.user_id=:actor""", tenant=tenant, actor=actor)
         role_permissions = {r[0] for r in connection.run('SELECT permission_code FROM plataforma.role_permissions WHERE role_id=:role', role=role)}
         declared = {r[0] for r in connection.run('SELECT code FROM plataforma.permissions')}
         overrides = {code: True for code in sorted(declared - role_permissions)}
@@ -55,6 +57,7 @@ def provision(connection, event, context):
                 connection.run('ROLLBACK')
                 return {'status': 'succeeded', 'operation': 'inspect', 'changed': False,
                         'membership': member_status, 'current_role': role_code,
+                        'direct_permission_count': len(grants or {}),
                         'membership_fingerprint': fingerprint, 'tenant_code': 'tumandaito'}
             if member_status != 'active' or event.get('membership_fingerprint') != fingerprint:
                 raise ValueError('Active membership and matching inspection fingerprint required')
@@ -80,10 +83,11 @@ def provision(connection, event, context):
             phase = 'promote'
             updated = connection.run("""UPDATE plataforma.user_tenants
                 SET role_id=:role,permissions_override=CAST(:overrides AS jsonb),updated_at=transaction_timestamp()
-                WHERE id=:member AND tenant_id=:tenant AND user_id=:actor AND role_id=:previous_role
+                WHERE id=:member AND tenant_id=:tenant AND user_id=:actor
+                  AND role_id IS NOT DISTINCT FROM CAST(:previous_role AS uuid)
                   AND status='active' AND permissions_override IS NOT DISTINCT FROM CAST(:previous_grants AS jsonb)
                 RETURNING id""", role=role, overrides=json.dumps(overrides), member=str(member),
-                tenant=tenant, actor=actor, previous_role=str(role_id),
+                tenant=tenant, actor=actor, previous_role=str(role_id) if role_id is not None else None,
                 previous_grants=json.dumps(grants) if grants is not None else None)
             if len(updated) != 1:
                 raise ValueError('Membership changed; inspect again')
