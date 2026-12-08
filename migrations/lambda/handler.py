@@ -146,6 +146,7 @@ SCHEMA_FILES = (
     "181_storefront_pickup_without_geocoding.sql",
     "182_order_confirmation_payment_methods.sql",
     "183_storefront_delivery_quote_currency.sql",
+    "184_block_cancellation_before_failed_delivery_receipt.sql",
 )
 CONFIRMED_BASELINE_SCHEMAS = (
     '015_frontend_context.sql',

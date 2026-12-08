@@ -4,7 +4,7 @@ INSERT INTO plataforma.role_permissions(role_id,permission_code)
  SELECT r.id,p.code FROM plataforma.roles r CROSS JOIN plataforma.permissions p
  WHERE r.code='qa-fulfillment' AND p.code IN(
   'operations.orders.read','operations.orders.write','operations.preparation.read','operations.preparation.write','operations.routes.read','operations.routes.write',
-  'catalog.inventory.read','catalog.inventory.reserve','digital_sales.ecommerce.read','digital_sales.ecommerce.write','transport.deliveries.execute','transport.routes.start','transport.drivers.read');
+  'catalog.inventory.read','catalog.inventory.reserve','catalog.inventory.returns.receive','digital_sales.ecommerce.read','digital_sales.ecommerce.write','transport.deliveries.execute','transport.routes.start','transport.drivers.read');
 INSERT INTO plataforma.users(id,email,display_name) VALUES('00008001-0000-0000-0000-000000000001','qa-fulfillment@example.invalid','Fulfillment test');
 INSERT INTO plataforma.tenants(id,code,slug,name,status) VALUES('00008002-0000-0000-0000-000000000001','qa-fulfillment','qa-fulfillment','Fulfillment','active');
 INSERT INTO plataforma.user_tenants(tenant_id,user_id,role_id,status)
@@ -63,8 +63,12 @@ INSERT INTO transporte.repartidores(id,tenant_id,usuario_id,codigo,nombre,telefo
  VALUES('00008010-0000-0000-0000-000000000001','00008002-0000-0000-0000-000000000001','00008001-0000-0000-0000-000000000001','DRIVER','Driver','04140000000','ACTIVE','AVAILABLE','LINKED','00008001-0000-0000-0000-000000000001');
 INSERT INTO transporte.repartidor_nodos VALUES('00008002-0000-0000-0000-000000000001','00008003-0000-0000-0000-000000000001','00008004-0000-0000-0000-000000000001','00008010-0000-0000-0000-000000000001',true,transaction_timestamp());
 SELECT set_config('app.current_user_id','00008001-0000-0000-0000-000000000001',true),set_config('app.current_tenant_id','00008002-0000-0000-0000-000000000001',true),set_config('app.current_company_id','00008003-0000-0000-0000-000000000001',true),set_config('app.correlation_id','00008011-0000-0000-0000-000000000001',true),set_config('app.current_operation','operations.preparation.start',true);
+INSERT INTO operaciones.pedido_eventos(tenant_id,empresa_id,pedido_id,estado_anterior,estado_nuevo,motivo,actor_id,correlation_id)
+ VALUES('00008002-0000-0000-0000-000000000001','00008003-0000-0000-0000-000000000001',
+  '00008008-0000-0000-0000-000000000004','OUT_FOR_DELIVERY','READY','DELIVERY_FAILED',
+  '00008001-0000-0000-0000-000000000001','00008011-0000-0000-0000-000000000001');
 SET LOCAL ROLE mastererp_app;
-DO $$ DECLARE item jsonb; route jsonb; store jsonb; rid uuid; BEGIN
+DO $$ DECLARE item jsonb; route jsonb; store jsonb; rid uuid; stock_before numeric; BEGIN
  IF operaciones.preparacion_directorio_leer('00008003-0000-0000-0000-000000000001',NULL,'ORDER',1,0)->>'total'<>'2'
   OR jsonb_array_length(operaciones.preparacion_directorio_leer('00008003-0000-0000-0000-000000000001',NULL,'ORDER',1,0)->'items')<>1
   OR operaciones.preparacion_directorio_leer('00008003-0000-0000-0000-000000000001',NULL,'ORDER',1,0)->>'next_offset'<>'1'
@@ -80,10 +84,20 @@ DO $$ DECLARE item jsonb; route jsonb; store jsonb; rid uuid; BEGIN
   OR operaciones.preparacion_leer('00008003-0000-0000-0000-000000000001','00008008-0000-0000-0000-000000000003')->>'status'<>'CANCELLED'
  THEN RAISE EXCEPTION 'Preparing cancellation mismatch'; END IF;
  PERFORM set_config('app.current_operation','operations.orders.cancel',true);
- item:=operaciones.pedido_cancelar('00008003-0000-0000-0000-000000000001','00008008-0000-0000-0000-000000000004',3,'CUSTOMER_REQUEST',NULL);
+ stock_before:=(catalogo.inventario_leer('00008003-0000-0000-0000-000000000001',
+  '00008004-0000-0000-0000-000000000001','00008006-0000-0000-0000-000000000001')->>'stock')::numeric;
+ item:=operaciones.pedido_cancelar('00008003-0000-0000-0000-000000000001',
+  '00008008-0000-0000-0000-000000000004',3,'FAILED_DELIVERY_RETURN_RECEIVED','Recepción física completa en el nodo');
  IF item->>'status'<>'CANCELLED' OR item->'inventory'->>'status'<>'REVERSED'
   OR operaciones.preparacion_leer('00008003-0000-0000-0000-000000000001','00008008-0000-0000-0000-000000000004')->>'status'<>'CANCELLED'
- THEN RAISE EXCEPTION 'Ready cancellation mismatch'; END IF;
+ THEN RAISE EXCEPTION 'Physical return cancellation mismatch'; END IF;
+ IF NOT item->'history' @> '[{"reason":"FAILED_DELIVERY_RETURN_RECEIVED"}]' THEN
+  RAISE EXCEPTION 'Physical return evidence is missing from history'; END IF;
+ item:=operaciones.pedido_cancelar('00008003-0000-0000-0000-000000000001',
+  '00008008-0000-0000-0000-000000000004',3,'FAILED_DELIVERY_RETURN_RECEIVED','Recepción física completa en el nodo');
+ IF item->>'status'<>'CANCELLED' OR (catalogo.inventario_leer('00008003-0000-0000-0000-000000000001',
+  '00008004-0000-0000-0000-000000000001','00008006-0000-0000-0000-000000000001')->>'stock')::numeric <> stock_before+1
+ THEN RAISE EXCEPTION 'Physical return stock must be restored once'; END IF;
  PERFORM set_config('app.current_operation','operations.preparation.start',true);
  item:=operaciones.preparacion_iniciar('00008003-0000-0000-0000-000000000001','00008008-0000-0000-0000-000000000001','00008004-0000-0000-0000-000000000001',1);
  PERFORM set_config('app.current_operation','operations.preparation.item.update',true);
@@ -127,6 +141,15 @@ DO $$ DECLARE item jsonb; route jsonb; store jsonb; rid uuid; BEGIN
   OR item->'delivery_attempts'->0->'evidence'->>'reason'<>'Customer absent'
   OR NOT item->'history' @> '[{"reason":"DELIVERY_FAILED"}]'
  THEN RAISE EXCEPTION 'Failed delivery trace mismatch'; END IF;
+ PERFORM set_config('app.current_operation','operations.orders.cancel',true);
+ BEGIN
+  PERFORM operaciones.pedido_cancelar('00008003-0000-0000-0000-000000000001',
+   '00008008-0000-0000-0000-000000000001',(item->>'version')::bigint,'CUSTOMER_REQUEST',NULL);
+  RAISE EXCEPTION 'Failed delivery was cancelled before physical receipt';
+ EXCEPTION WHEN check_violation THEN
+  IF SQLERRM<>'Physical return required before cancelling failed delivery' THEN RAISE; END IF;
+ END;
+ PERFORM set_config('app.current_operation','transport.deliveries.execute',true);
  IF transporte.repartidores_leer('00008003-0000-0000-0000-000000000001',NULL,'00008010-0000-0000-0000-000000000001')->>'availability'<>'AVAILABLE'
  THEN RAISE EXCEPTION 'Driver was not released after failed route'; END IF;
  PERFORM set_config('app.current_operation','operations.routes.create',true);
