@@ -1,5 +1,15 @@
 # Aplicación Uonify
 
+## Login unificado preparado — 10 de diciembre de 2026
+
+La migración 154 añade unicidad e índice de búsqueda por `(issuer, cognito_sub)`
+en `erp_connections`. No vincula Google, no crea usuarios y no modifica permisos.
+Si existen duplicados, falla sin fusionarlos ni borrarlos. Antes de aplicar,
+revisar el conteo de grupos duplicados y los tiempos de bloqueo en una copia
+desechable. No se ha ejecutado SQL ni se ha publicado esta migración.
+Platform debe consumir el paquete del puente que incluya 154 y actualizar su
+`migrations.lock` con la evidencia real del puente; no fabricar hashes ni commits.
+
 Antes de trabajar aquí, leer el [README de `0-uonify`](../README.md): sus «Reglas comunes de Uonify (0)» y su sección «Esta capa: database» valen también para esta carpeta. Este README solo añade lo propio de `0.2-app` en database.
 
 Objetivo específico: guardar en git, como copia exacta, las migraciones de la base de datos propia de la app de Uonify que corre en https://dev.uonify.com, y las reglas para cambiarlas.
