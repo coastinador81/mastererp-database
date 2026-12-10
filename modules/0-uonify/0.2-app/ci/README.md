@@ -4,6 +4,15 @@ Esta carpeta contiene las guardas, el empaquetado reproducible y la réplica de 
 
 El job `validar` no accede a AWS: comprueba el historial aditivo, las reglas de las migraciones y la cadena completa dos veces en PostgreSQL desechable. El job `publicar` solo puede ejecutarse después de un push a `dev` fusionado por la cuenta técnica autorizada; rehace el paquete desde Git y lo escribe una sola vez en S3 mediante OIDC.
 
+Si `validar` termina correctamente pero `publicar` queda omitido, comprobar el
+actor original del push y `triggering_actor`: ambos deben corresponder a `uonify`
+según la condición del workflow. La cuenta activa de `gh` puede ser distinta de
+la usada por el remoto Git SSH. Relanzar un run conserva su actor original;
+autenticarse después como `uonify` no corrige un push hecho por otra cuenta.
+Un push nuevo debe usar la identidad autorizada y afectar a una ruta incluida
+en el filtro del workflow. No modificar migraciones existentes para dispararlo,
+ni fijar sus huellas en Platform hasta que `publicar` termine correctamente.
+
 La cadena incorpora todas las migraciones de `../migrations`, en orden numérico.
 La última, la huella y el número exacto de archivos se calculan en cada ejecución
 y se publican en el resumen del workflow; este README no replica esos valores
