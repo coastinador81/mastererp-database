@@ -2,6 +2,14 @@
 
 ## Login unificado preparado — 10 de diciembre de 2026
 
+La nueva migración 155 añade el registro privado de intentos de vinculación
+explícita: doble prueba con caducidad, sesión/navegador, estado y lease de operación.
+No almacena contraseñas, códigos OAuth ni tokens ID/access/refresh; el verificador
+PKCE temporal se guarda cifrado por Platform. No modifica usuarios, membresías ni
+la migración 154 publicada. Los resultados inciertos se conservan para conciliar;
+el registro se elimina con la baja de la cuenta. Pendiente de validar y publicar
+por el puente antes de actualizar `migrations.lock` en Platform.
+
 La migración 154 añade unicidad e índice de búsqueda por `(issuer, cognito_sub)`
 en `erp_connections`. No vincula Google, no crea usuarios y no modifica permisos.
 Si existen duplicados, falla sin fusionarlos ni borrarlos. Antes de aplicar,
