@@ -77,3 +77,24 @@ conservan su firma y valores masculinos. `purchase_read` expone `estado_version`
 `178_storefront_delivery_currency_diagnostic.sql` conserva la protección de moneda de la cotización y añade al error los códigos comparados (cotización y pedido) para diagnosticar conflictos de checkout.
 `179_storefront_pickup_checkout_contract.sql` restaura el checkout dedicado de retiro, que valida y convierte las coordenadas del nodo antes de invocar el checkout compartido, y evita la ruta recursiva del wrapper de métodos de entrega.
 `180_storefront_pickup_coordinate_normalization.sql` acepta coordenadas de retiro guardadas como números JSON o como cadenas numéricas y las convierte a número antes de validar el checkout compartido.
+
+
+`191_storefront_checkout_currency_precision.sql` normaliza el subtotal agregado
+según `catalogo.monedas.decimales` antes de crear nuevos pedidos Storefront.
+Conserva precios unitarios y validación estricta de unidades en NEXUS.
+La tarifa final de Delivery usa la misma precisión; Pickup conserva tarifa cero.
+Caso observado: EUR 2.933333 → 2.93 → Stripe 293 céntimos. Dos unidades se suman
+antes de redondear (5.866666 → 5.87); no se redondea cada unidad por separado.
+No actualiza pedidos/intentos existentes ni respuestas de idempotencia. Los
+pendientes afectados requieren revisión/cancelación por el flujo existente y
+una nueva compra después del despliegue, sin editar importes históricos.
+Prueba preparada: `tests/storefront_checkout_currency_precision_test.sql`.
+Pendientes: SQL en base desechable, integración pickup/delivery, idempotencia y
+Stripe/PayPal en sandbox. No se ha aplicado SQL ni desplegado aquí.
+
+La suite completa local quedó bloqueada en ecommerce_purchase_cost_review_test.sql:
+el fixture completa una compra sin recibo de Inventario, rechazado por la regla
+canónica de purchase_order_status_set. No se deshabilita la regla ni el test.
+El validador admite --sql-tests para comprobar explícitamente un subconjunto
+sobre el modelo completo aplicado dos veces. El informe marca que la suite y
+las pruebas de concurrencia completas no se ejecutaron; no equivale a QA total.

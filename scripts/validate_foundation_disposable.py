@@ -17,6 +17,8 @@ IMAGE = 'public.ecr.aws/docker/library/postgres:17.9-alpine'
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--sql-tests', nargs='+', choices=sorted(path.name for path in (ROOT / 'tests').glob('*.sql')),
+                        help='Run only these named SQL tests after applying the full model twice; report limited coverage.')
     args = parser.parse_args()
     name = 'mastererp-foundation-test-' + uuid.uuid4().hex[:10]
     created = False
@@ -52,9 +54,21 @@ def main():
                     docker('exec', name, 'psql', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1',
                            '--single-transaction', '-f', '/tmp/' + folder + '/' + path.name)
         tested = []
-        for path in sorted((ROOT / 'tests').glob('*.sql')):
+        sql_tests = sorted((ROOT / 'tests').glob('*.sql'))
+        if args.sql_tests:
+            sql_tests = [path for path in sql_tests if path.name in args.sql_tests]
+        for path in sql_tests:
             docker('exec', name, 'psql', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-f', '/tmp/tests/' + path.name)
             tested.append(path.name)
+        if args.sql_tests:
+            report = {'postgresql': sql('SHOW server_version').stdout.strip(),
+                      'model_applied_twice': True, 'sql_tests_passed': tested,
+                      'validation_scope': 'selected_sql_tests_only', 'full_suite_executed': False,
+                      'concurrency_probes_executed': False, 'remote_sql_executed': False}
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
+            print(json.dumps(report, indent=2))
+            return
         # A complete reapplication must not resurrect an explicitly revoked role grant.
         sql("DELETE FROM plataforma.role_permissions WHERE permission_code='uonify.connections.manage';")
         for folder in ['schema', 'seeds']:
