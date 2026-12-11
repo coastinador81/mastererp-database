@@ -10,7 +10,7 @@ on:
       batch:
         description: Explicit reviewed migration batch
         type: choice
-        options: [customer, sales, operations, catalog, supplier, installation, original_presentation, purchase_suggestions, core_binding, inventory_receipts]
+        options: [customer, sales, operations, catalog, supplier, installation, original_presentation, purchase_suggestions, core_binding, inventory_receipts, customer_phone]
         default: customer
   push:
     branches: [dev]
@@ -112,6 +112,10 @@ jobs:
           if [ "$BATCH" = 'inventory_receipts' ]; then
             payload='{"action":"validate_inventory_receipts_candidate"}'
             if [ "$APPLY_MODEL" = 'true' ]; then payload='{"action":"apply_inventory_receipts_model"}'; fi
+          fi
+          if [ "$BATCH" = 'customer_phone' ]; then
+            payload='{"action":"validate_customer_phone_candidate"}'
+            if [ "$APPLY_MODEL" = 'true' ]; then payload='{"action":"apply_customer_phone_model"}'; fi
           fi
           aws lambda invoke \
             --function-name mastererp-dev-database-migrator \

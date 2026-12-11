@@ -98,3 +98,20 @@ canónica de purchase_order_status_set. No se deshabilita la regla ni el test.
 El validador admite --sql-tests para comprobar explícitamente un subconjunto
 sobre el modelo completo aplicado dos veces. El informe marca que la suite y
 las pruebas de concurrencia completas no se ejecutaron; no equivale a QA total.
+
+La migración 190 de países telefónicos queda como historial publicado y
+compatibilidad de clientes anteriores. El nuevo storefront consume una referencia
+versionada en frontend/shared/phone, sin consultar esta tabla. No borrar ni editar
+la migración publicada. La 189 conserva su función para persistir contactos E.164.
+
+La 189 está registrada en el lote aislado customer_phone del migrador; es necesaria para aceptar
+contactos internacionales E.164. Publicar el frontend con selector local no
+sustituye aplicar la 189 y desplegar la Lambda Ecommerce con phonenumbers.
+El error antiguo «teléfono venezolano válido» confirma una API anterior a ese
+cambio; el nuevo normalizador admite formato nacional con phoneCountry=VE.
+
+No aplicar catalog para publicar teléfonos: ese lote repone funciones antiguas
+compartidas y podría perder correcciones del checkout. customer_phone aplica
+únicamente 189 y comprueba que la precisión 191 previamente desplegada persiste.
+Pruebas de composición preparadas en scripts/test_customer_phone_manifest.py.
+No se ha ejecutado esta validación ni aplicado el lote desde esta sesión.

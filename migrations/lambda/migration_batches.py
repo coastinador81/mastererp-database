@@ -21,6 +21,8 @@ def migration_batch(path):
     if path.rsplit("/", 1)[-1] in CATALOG_MIGRATION_FILES:
         return "catalog"
     number = migration_number(path)
+    if number == 189:
+        return "customer_phone"
     if number in OPERATIONS_MIGRATION_NUMBERS:
         return "operations"
     if number in CATALOG_MIGRATION_NUMBERS:

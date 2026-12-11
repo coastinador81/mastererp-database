@@ -151,6 +151,7 @@ SCHEMA_FILES = (
     "186_damaged_returns_exclude_sellable_stock.sql",
     "187_return_receipt_zero_quantities.sql",
     "188_failed_delivery_partial_receipts.sql",
+    "189_storefront_profile_international_phone.sql",
     "191_storefront_checkout_currency_precision.sql",
 )
 CONFIRMED_BASELINE_SCHEMAS = (
@@ -236,6 +237,7 @@ TEST_FILES = (
     "customer_connection_secret_references_test.sql",
     "payment_provider_currencies_test.sql",
     "storefront_checkout_currency_precision_test.sql",
+    "storefront_phone_contract_test.sql",
     "supplier_company_nodes_test.sql",
 )
 SQL_FILES = SCHEMA_FILES + SEED_FILES + TEST_FILES
@@ -415,7 +417,7 @@ def lambda_handler(event, context):
             return execute(connection, event, context)
         finally:
             connection.close()
-    if event.get("action", "apply_model") not in ("apply_model", "apply_purchase_suggestions_model", "validate_purchase_suggestions_candidate", "apply_core_binding_model", "validate_core_binding_candidate", "validate_common_party_code_candidate", "validate_customer_admin_candidate", "apply_operations_model", "validate_operations_candidate", "apply_catalog_model", "validate_catalog_candidate", "apply_supplier_model", "validate_supplier_candidate", "apply_installation_model", "validate_installation_candidate", "apply_original_presentation_model", "validate_original_presentation_candidate", "apply_inventory_receipts_model", "validate_inventory_receipts_candidate"):
+    if event.get("action", "apply_model") not in ("apply_model", "apply_purchase_suggestions_model", "validate_purchase_suggestions_candidate", "apply_core_binding_model", "validate_core_binding_candidate", "validate_common_party_code_candidate", "validate_customer_admin_candidate", "apply_operations_model", "validate_operations_candidate", "apply_catalog_model", "validate_catalog_candidate", "apply_customer_phone_model", "validate_customer_phone_candidate", "apply_supplier_model", "validate_supplier_candidate", "apply_installation_model", "validate_installation_candidate", "apply_original_presentation_model", "validate_original_presentation_candidate", "apply_inventory_receipts_model", "validate_inventory_receipts_candidate"):
         connection.close()
         raise ValueError("Unsupported migration action")
     phase = "lock"
@@ -462,6 +464,10 @@ def lambda_handler(event, context):
     if event.get("action") in ("apply_core_binding_model", "validate_core_binding_candidate"):
         selected_schema = ("130_uonify_core_default_binding.sql",)
         selected_tests = ("uonify_core_default_binding_test.sql",)
+    if event.get("action") in ("apply_customer_phone_model", "validate_customer_phone_candidate"):
+        # Deliberately isolated: never recreate catalog/checkout/payment functions.
+        selected_schema = ("189_storefront_profile_international_phone.sql",)
+        selected_tests = ("storefront_phone_contract_test.sql",)
     if connection.run("SELECT to_regclass('administracion.perfiles_tercero') IS NOT NULL AND to_regclass('catalogo.proveedores_catalogo') IS NOT NULL AND EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='ventas_digitales' AND p.proname='checkout_crear') AND to_regprocedure('administracion.party_write_v2(uuid,text,text,uuid,text,text,bigint,text,jsonb,bigint,bigint)') IS NOT NULL AND NOT has_table_privilege('mastererp_app','catalogo.terceros','UPDATE')")[0][0] is not True:
         connection.close()
         raise RuntimeError("Compatible 001-040 baseline required; no automatic bootstrap")
@@ -478,7 +484,7 @@ def lambda_handler(event, context):
                 run_rollback_fixture(connection, sql_dir / filename)
         finally:
             connection.run("ROLLBACK")
-        if event.get("action") in ("validate_purchase_suggestions_candidate", "validate_common_party_code_candidate", "validate_customer_admin_candidate", "validate_operations_candidate", "validate_catalog_candidate", "validate_supplier_candidate", "validate_installation_candidate", "validate_original_presentation_candidate", "validate_inventory_receipts_candidate"):
+        if event.get("action") in ("validate_purchase_suggestions_candidate", "validate_common_party_code_candidate", "validate_customer_admin_candidate", "validate_operations_candidate", "validate_catalog_candidate", "validate_customer_phone_candidate", "validate_supplier_candidate", "validate_installation_candidate", "validate_original_presentation_candidate", "validate_inventory_receipts_candidate"):
             return {"status":"succeeded","tests":"passed","validation_only":True,
                     "committed_passes":0,"files_applied":list(selected_schema),
                     "schemas":[],"table_count":None,"correlation_id":correlation_id}
