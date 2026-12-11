@@ -60,8 +60,27 @@ BEGIN
  IF (replayed->>'replayed')::boolean IS NOT TRUE THEN RAISE EXCEPTION 'Claim replay mismatch';END IF;
 END $$;
 DO $$
-DECLARE created jsonb;replayed jsonb;
+DECLARE created jsonb;replayed jsonb; profile jsonb; phone text;
 BEGIN
+ PERFORM set_config('app.current_operation','digital_sales.storefront.customer.write',true);
+ FOREACH phone IN ARRAY ARRAY['+351912345678','+584121234567'] LOOP
+  profile:=ventas_digitales.cliente_perfil_actualizar('https://issuer.example.invalid','customer-sub-39',
+   'qa39.example.invalid','Customer 39',phone,NULL,NULL);
+  IF profile->>'phone' IS DISTINCT FROM phone THEN RAISE EXCEPTION 'International profile phone not preserved'; END IF;
+ END LOOP;
+ BEGIN
+  PERFORM ventas_digitales.cliente_perfil_actualizar('https://issuer.example.invalid','customer-sub-39',
+   'qa39.example.invalid','Customer 39','912345678',NULL,NULL);
+  RAISE EXCEPTION 'Local phone without country prefix accepted';
+ EXCEPTION WHEN invalid_parameter_value THEN NULL;
+ END;
+ PERFORM set_config('app.current_operation','digital_sales.storefront.customer.read',true);
+ BEGIN
+  PERFORM ventas_digitales.cliente_perfil_actualizar('https://issuer.example.invalid','customer-sub-39',
+   'qa39.example.invalid','Customer 39','+351912345678',NULL,NULL);
+  RAISE EXCEPTION 'Profile write accepted without write operation';
+ EXCEPTION WHEN insufficient_privilege THEN NULL;
+ END;
  PERFORM set_config('app.current_operation','digital_sales.storefront.checkout',true);
  created:=ventas_digitales.checkout_crear('https://issuer.example.invalid','customer-sub-39','qa39.example.invalid',
   '[{"product_id":"00003900-0000-0000-0000-000000000008","quantity":2}]','{"address":"QA address","latitude":10.48,"longitude":-66.9}',

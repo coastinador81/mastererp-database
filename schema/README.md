@@ -1,3 +1,14 @@
+190_phone_country_reference.sql incorpora 245 países y territorios con indicativo,
+nombres ES/PT y versión de referencia. La función de solo lectura se autoriza a
+mastererp_app sin acceso de escritura a la tabla. No contiene datos de clientes.
+Prueba rollback-only: tests/phone_country_reference_test.sql, pendiente de ejecutar.
+
+`189_storefront_profile_international_phone.sql` amplía únicamente el teléfono
+de contacto del cliente a formato internacional (+ y 7–15 dígitos). Conserva
+identidad, alcance por tenant/empresa, autorización y formatos bancarios.
+Aplicar antes de la API y formulario internacionales. Regresión rollback-only
+en `tests/storefront_customer_identity_test.sql`, pendiente de ejecución.
+
 Modelo SQL idempotente de Plataforma, Organización, Catálogo, Administración y
 Operaciones. Pedidos se incorpora en `016_operations_orders.sql`; las pruebas
 rollback-only viven en `tests/operations_orders_test.sql`.
