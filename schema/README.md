@@ -115,3 +115,8 @@ compartidas y podría perder correcciones del checkout. customer_phone aplica
 únicamente 189 y comprueba que la precisión 191 previamente desplegada persiste.
 Pruebas de composición preparadas en scripts/test_customer_phone_manifest.py.
 No se ha ejecutado esta validación ni aplicado el lote desde esta sesión.
+
+Correccion del preflight customer_phone: el clasificador acepta el lote aislado
+y las pruebas verifican el comando workflow_dispatch y el rechazo de lotes
+desconocidos. No cambia SQL ni el contenido del lote; ejecutar las pruebas
+locales antes de publicar esta correccion.

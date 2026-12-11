@@ -1,4 +1,7 @@
 import ast
+import os
+import subprocess
+import tempfile
 from pathlib import Path
 import sys
 import unittest
@@ -24,3 +27,30 @@ class CustomerPhoneManifestTests(unittest.TestCase):
                   if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name)}
         self.assertEqual(values['selected_schema'], ('189_storefront_profile_international_phone.sql',))
         self.assertEqual(values['selected_tests'], ('storefront_phone_contract_test.sql',))
+
+    def test_workflow_dispatch_accepts_phone_batch_and_emits_outputs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / 'outputs'
+            result = subprocess.run(
+                [sys.executable, str(ROOT / 'scripts/database_apply_required.py')],
+                env={**os.environ, 'GITHUB_EVENT_NAME': 'workflow_dispatch',
+                     'GITHUB_SHA': 'a' * 40, 'REQUESTED_BATCH': 'customer_phone',
+                     'GITHUB_OUTPUT': str(output)},
+                capture_output=True, text=True, timeout=5,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(output.read_text(), 'required=true\nbatch=customer_phone\n')
+
+    def test_workflow_dispatch_still_rejects_unknown_batch(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / 'outputs'
+            result = subprocess.run(
+                [sys.executable, str(ROOT / 'scripts/database_apply_required.py')],
+                env={**os.environ, 'GITHUB_EVENT_NAME': 'workflow_dispatch',
+                     'GITHUB_SHA': 'a' * 40, 'REQUESTED_BATCH': 'unknown_batch',
+                     'GITHUB_OUTPUT': str(output)},
+                capture_output=True, text=True, timeout=5,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('Unknown migration batch', result.stderr)
+            self.assertFalse(output.exists())

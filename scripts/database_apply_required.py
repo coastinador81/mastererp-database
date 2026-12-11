@@ -126,7 +126,7 @@ if __name__=='__main__':
         if before=='0'*40:raise ValueError('Initial push requires explicit reviewed batch')
         paths=subprocess.check_output(['git','diff','--name-only',before,os.environ['GITHUB_SHA']],text=True).splitlines()
         batch=batch_for_paths(batch,paths)
-    if batch not in ('customer','sales','operations','catalog','supplier','installation','original_presentation','purchase_suggestions','core_binding','inventory_receipts'):raise ValueError('Unknown migration batch')
+    if batch not in ('customer','sales','operations','catalog','supplier','installation','original_presentation','purchase_suggestions','core_binding','inventory_receipts','customer_phone'):raise ValueError('Unknown migration batch')
     with open(os.environ['GITHUB_OUTPUT'],'a',encoding='utf-8') as out:
         out.write('required='+value+'\n'+'batch='+batch+'\n')
     print('Database apply required: '+value)
