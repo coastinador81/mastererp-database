@@ -1,5 +1,20 @@
 # Aplicación Uonify
 
+## Identidad central de acceso — migración 156 en preparación
+
+`156_cognito_auth_identities.sql` conserva las asociaciones Cognito existentes en
+un almacén de identidad que sobrevive al cierre de sesión y la revocación de
+credenciales. Su clave es emisor y subject, nunca correo. Una asociación
+incompatible hace fallar la transacción; no se fusionan usuarios ni permisos.
+Google pasa a ser opcional para admitir el acceso nativo por correo. Las sesiones
+registran el proveedor usado y las identidades se eliminan con su usuario.
+
+Las migraciones 154 y 155 ya se publicaron. La 156 pasó la cadena local de pruebas
+de autenticación sobre PostgreSQL desechable (78 pruebas). Pendiente de publicar
+el paquete por el puente y de su aplicación mediante una imagen Platform validada.
+
+La sección siguiente conserva el historial de preparación de 154 y 155.
+
 ## Login unificado preparado — 10 de diciembre de 2026
 
 La nueva migración 155 añade el registro privado de intentos de vinculación
