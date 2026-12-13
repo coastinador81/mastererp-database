@@ -1,0 +1,9 @@
+# Explicit DEV identity linking
+
+Operation link_dev_owner_identity is IAM-only in the existing official migration Lambda; no HTTP route, schema migration or role grants. Owner approval is required. Before invoking, the trusted operator verifies both enabled Cognito identities and their verified email attributes using AWS administrative read access, captures their exact issuer + sub, and identifies which is the local account and which is federated Google. Email does not select or merge database users.
+
+The command only targets the existing active Tumandaito owner through the source issuer/sub. inspect is read-only and returns a state fingerprint; apply must present it. A target already linked to another user or disabled is refused. The transaction inserts only the missing external identity pointing at the existing user and writes an audit event, preserving memberships, roles and permissions. Effective resolution and owner context are checked as mastererp_app before COMMIT. No user, Cognito record, password or tenant is created. Secrets and identity values are not committed to Git.
+
+Publish code-only changes to dev: the existing workflow packages the reviewed commit and updates the official migrator; classification must report Database apply required: false, so no model batch executes. Invoke inspect, review the sanitized result, then invoke apply with its fingerprint. Verify both identities against the existing spaces API. Direct IAM Lambda checks are not browser JWT tests. The user signs out and back in with Google to refresh application context.
+
+Recovery: do not delete Cognito accounts, merge users or remove memberships. Preserve audit evidence; any removal of a newly linked external identity requires an explicit narrowly scoped operation and checks for sessions/usage. Restoring Lambda code does not undo a committed identity link.
