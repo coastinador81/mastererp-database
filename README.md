@@ -61,3 +61,11 @@ Todo lo visual de Uonify —módulo `0-uonify` y https://dev.uonify.com: interfa
 ## Organización de aplicaciones vigente
 
 La numeración local se ha actualizado a la [distribución de aplicaciones y mapa de transición](docs/MODULE_RENUMBERING.md). No implica despliegue, migración de stacks ni cambio de contratos SQL/API.
+
+## Reaplicación del lote operations en PostgreSQL desechable
+
+Para verificar el orden real del migrador, añadir `--reapply-operations` a
+`scripts/validate_foundation_disposable.py`. El script y la Lambda comparten el
+manifiesto canónico: tras aplicar el modelo completo dos veces, se reaplica el
+lote operations dos veces antes de las pruebas SQL seleccionadas. El informe
+expone `operations_batch_applied_twice`; no acredita pruebas en RDS.

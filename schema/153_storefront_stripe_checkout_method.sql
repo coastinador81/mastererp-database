@@ -7,7 +7,9 @@ BEGIN
  -- Migration 169 extends the Stripe checkout with PayPal. Preserve that newer
  -- definition when the operations batch is reapplied; never downgrade it.
  IF position($paypal$payment_method NOT IN ('cash','pos','mobile','transfer','custom','stripe','paypal')$paypal$ IN definition)>0
- AND position($paypal$payment_method NOT IN ('cash','pos','stripe','paypal')$paypal$ IN definition)>0
+ AND (position($paypal$payment_method NOT IN ('cash','pos','stripe','paypal')$paypal$ IN definition)>0
+  OR (position($manual$payment_method IN ('mobile','transfer') AND COALESCE(payment_reference,'')$manual$ IN definition)>0
+   AND position('ventas_digitales.pago_manual_declaracion(custom_method,p_pago)' IN definition)>0))
  AND position($paypal$ELSIF payment_method='stripe' THEN$paypal$ IN definition)>0
  AND position($paypal$integraciones.paypal_tienda_disponible(store.id)$paypal$ IN definition)>0 THEN
   RETURN;

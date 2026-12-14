@@ -3,6 +3,8 @@
 No RDS connection, AWS SDK, host port, volume or external network in the container.
 """
 import argparse
+import ast
+import sys
 from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
@@ -12,6 +14,18 @@ import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
 IMAGE = 'public.ecr.aws/docker/library/postgres:17.9-alpine'
+sys.path.insert(0, str(ROOT / 'migrations/lambda'))
+from migration_batches import operations_model_schema
+
+
+def operations_schema():
+    # Read only the literal manifest, without importing AWS or opening connections.
+    tree = ast.parse((ROOT / 'migrations/lambda/handler.py').read_text())
+    manifests = [ast.literal_eval(node.value) for node in tree.body if isinstance(node, ast.Assign)
+                 and any(isinstance(target, ast.Name) and target.id == 'SCHEMA_FILES' for target in node.targets)]
+    if len(manifests) != 1:
+        raise RuntimeError('Expected one canonical schema manifest')
+    return operations_model_schema(manifests[0])[1:]
 
 
 def main():
@@ -19,6 +33,8 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--sql-tests', nargs='+', choices=sorted(path.name for path in (ROOT / 'tests').glob('*.sql')),
                         help='Run only these named SQL tests after applying the full model twice; report limited coverage.')
+    parser.add_argument('--reapply-operations', action='store_true',
+                        help='Also apply the exact runtime operations batch twice before SQL tests.')
     args = parser.parse_args()
     name = 'mastererp-foundation-test-' + uuid.uuid4().hex[:10]
     created = False
@@ -53,6 +69,11 @@ def main():
                 for path in sorted((ROOT / folder).glob('*.sql')):
                     docker('exec', name, 'psql', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1',
                            '--single-transaction', '-f', '/tmp/' + folder + '/' + path.name)
+        if args.reapply_operations:
+            for _ in range(2):
+                for filename in operations_schema():
+                    docker('exec', name, 'psql', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1',
+                           '--single-transaction', '-f', '/tmp/schema/' + filename)
         tested = []
         sql_tests = sorted((ROOT / 'tests').glob('*.sql'))
         if args.sql_tests:
@@ -63,6 +84,7 @@ def main():
         if args.sql_tests:
             report = {'postgresql': sql('SHOW server_version').stdout.strip(),
                       'model_applied_twice': True, 'sql_tests_passed': tested,
+                      'operations_batch_applied_twice': args.reapply_operations,
                       'validation_scope': 'selected_sql_tests_only', 'full_suite_executed': False,
                       'concurrency_probes_executed': False, 'remote_sql_executed': False}
             args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -117,6 +139,7 @@ def main():
         assert company_counts == '1|1|1'
         assert sql("SELECT count(*) FROM auditoria.events WHERE actor_user_id='" + actor + "' AND correlation_id IS NULL;").stdout.strip() == '0'
         report = {'postgresql': sql('SHOW server_version').stdout.strip(), 'model_applied_twice': True,
+                  'operations_batch_applied_twice': args.reapply_operations,
                   'sql_tests_passed': tested, 'effective_role': 'mastererp_app',
                   'concurrent_requests': 8, 'distinct_tenants': 1, 'different_content_conflict': True,
                   'no_partial_effects': counts == '1|1|1|1', 'remote_sql_executed': False,
