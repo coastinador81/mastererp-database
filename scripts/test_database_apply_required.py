@@ -92,3 +92,7 @@ class ClassifierTests(unittest.TestCase):
     def test_unknown_event_does_not_silently_skip(self):
         with self.assertRaises(ValueError):required('other','a'*40,'b'*40)
 if __name__=='__main__':unittest.main()
+
+class ManualPaymentBatchTests(unittest.TestCase):
+    def test_manual_payment_schema_uses_operations_batch(self):
+        self.assertEqual(batch_for_paths(None, ['schema/192_storefront_manual_payment_fields.sql']), 'operations')

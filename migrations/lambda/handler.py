@@ -153,6 +153,7 @@ SCHEMA_FILES = (
     "188_failed_delivery_partial_receipts.sql",
     "189_storefront_profile_international_phone.sql",
     "191_storefront_checkout_currency_precision.sql",
+    "192_storefront_manual_payment_fields.sql",
 )
 CONFIRMED_BASELINE_SCHEMAS = (
     '015_frontend_context.sql',
@@ -205,6 +206,7 @@ TEST_FILES = (
     "sales_read_test.sql",
     "storefront_customer_payment_methods_test.sql",
     "storefront_store_payment_methods_test.sql",
+    "storefront_manual_payment_fields_test.sql",
     "operations_preparation_flow_test.sql",
     "operations_order_returns_test.sql",
     "finance_payment_reference_conflicts_test.sql",
@@ -454,7 +456,7 @@ def lambda_handler(event, context):
     selected_schema = inventory_receipt_schema if inventory_receipts else installation_schema if installation else ("071_catalog_product_relations.sql","072_catalog_pagination.sql","073_catalog_inventory_product_visibility.sql","074_storefront_nodes_variants.sql","075_canonical_exchange_rates.sql","077_company_fiscal_profile.sql","079_inventory_product_category.sql","080_inventory_product_preferred_supplier.sql","081_storefront_zero_inventory_visibility.sql","082_catalog_product_preferred_supplier_listing.sql","083_storefront_customer_identity_reclaim.sql","173_inventory_catalog_pagination.sql","175_storefront_catalog_pagination.sql") + FRONTEND_CONTEXT_SCHEMA if catalog else applied_schema[1:] if operations else applied_schema[:1]
     selected_tests = (("catalog_products_test.sql","catalog_brands_suppliers_test.sql","catalog_product_relations_test.sql","catalog_pagination_test.sql","catalog_inventory_product_visibility_test.sql","storefront_customer_identity_test.sql","storefront_customer_reclaim_test.sql","canonical_exchange_rates_test.sql","company_fiscal_profile_test.sql","frontend_context_test.sql") if catalog else ("operations_orders_test.sql", "operations_fulfillment_ecommerce_test.sql", "operations_nodes_inventory_test.sql",
                        "storefront_store_payment_methods_test.sql", "operations_order_returns_test.sql", "sales_confirmation_contract_test.sql",
-                       "finance_payment_reference_conflicts_test.sql", "checkout_payment_reference_uniqueness_test.sql", "storefront_delivery_quotes_test.sql", "operations_route_archive_test.sql", "storefront_pickup_test.sql", "delivery_method_restore_test.sql", "nexus_shipping_provider_enforcement_test.sql", "nexus_provider_onboarding_test.sql", "stripe_checkout_payment_attempts_test.sql", "stripe_detected_payment_methods_test.sql", "delivery_pricing_company_currency_test.sql", "user_company_store_preference_test.sql", "delete_empty_draft_store_test.sql", "storefront_domain_lifecycle_test.sql", "paypal_provider_connection_test.sql", "payment_provider_currencies_test.sql", "storefront_checkout_currency_precision_test.sql") if operations else ("installation_profiles_test.sql", "control_plane_service_access_test.sql", "control_plane_customer_creation_test.sql", "customer_connection_secret_references_test.sql", "frontend_context_test.sql") if installation else
+                       "finance_payment_reference_conflicts_test.sql", "checkout_payment_reference_uniqueness_test.sql", "storefront_delivery_quotes_test.sql", "operations_route_archive_test.sql", "storefront_pickup_test.sql", "delivery_method_restore_test.sql", "nexus_shipping_provider_enforcement_test.sql", "nexus_provider_onboarding_test.sql", "stripe_checkout_payment_attempts_test.sql", "stripe_detected_payment_methods_test.sql", "delivery_pricing_company_currency_test.sql", "user_company_store_preference_test.sql", "delete_empty_draft_store_test.sql", "storefront_domain_lifecycle_test.sql", "paypal_provider_connection_test.sql", "payment_provider_currencies_test.sql", "storefront_checkout_currency_precision_test.sql", "storefront_manual_payment_fields_test.sql") if operations else ("installation_profiles_test.sql", "control_plane_service_access_test.sql", "control_plane_customer_creation_test.sql", "customer_connection_secret_references_test.sql", "frontend_context_test.sql") if installation else
         ("operations_preparation_flow_test.sql", "operations_orders_test.sql", "operations_fulfillment_ecommerce_test.sql", "storefront_store_payment_methods_test.sql", "storefront_customer_payment_methods_test.sql", "customer_legacy_contact_test.sql", "customer_administration_test.sql", "common_party_code_test.sql", "administration_parties_test.sql", "party_details_test.sql", "catalog_brands_suppliers_test.sql"))
     if inventory_receipts:
         selected_tests = ()

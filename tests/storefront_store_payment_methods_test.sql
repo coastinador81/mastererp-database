@@ -61,7 +61,7 @@ INSERT INTO ventas_digitales.cliente_perfiles(tenant_id,empresa_id,cliente_id,te
 CREATE FUNCTION pg_temp.qa50_checkout(payment jsonb,idempotency text) RETURNS jsonb LANGUAGE sql AS $f$
  SELECT ventas_digitales.checkout_crear('https://issuer.example.invalid','customer-sub-50','qa50.example.invalid',
   '[{"product_id":"00005000-0000-0000-0000-000000000008","quantity":1}]','{"address":"QA address","latitude":10.48,"longitude":-66.9}',
-  'realtime',payment,idempotency) $f$;
+  'realtime',payment,idempotency,'00005000-0000-0000-0000-000000000004'::uuid) $f$;
 SET LOCAL ROLE mastererp_app;
 DO $$
 DECLARE pos jsonb;custom jsonb;
@@ -120,5 +120,38 @@ DO $$ BEGIN
  END;
 END $$;
 RESET ROLE;
+-- New manual fields use the same authenticated checkout and pending snapshot.
+UPDATE ventas_digitales.tiendas SET configuracion=jsonb_set(configuracion,'{paymentDetails}',
+ '{"customMethods":[{"id":"mbway","name":"MB WAY manual","instructions":"Dados da loja","enabled":true,"referenceFormat":"text","fields":[{"id":"phone","label":"Telefone","type":"tel","required":true}]}]}')
+ WHERE id='00005000-0000-0000-0000-000000000006';
+SET LOCAL ROLE mastererp_app;
+DO $$
+DECLARE first_order jsonb; replay jsonb;
+BEGIN
+ PERFORM set_config('app.current_operation','digital_sales.storefront.checkout',true);
+ first_order:=pg_temp.qa50_checkout('{"method":"custom","methodId":"mbway","reference":"MB-001234","fields":{"phone":"+351912345678"}}','qa50-manual-fields');
+ replay:=pg_temp.qa50_checkout('{"method":"custom","methodId":"mbway","reference":"MB-001234","fields":{"phone":"+351912345678"}}','qa50-manual-fields');
+ IF first_order IS DISTINCT FROM replay THEN RAISE EXCEPTION 'Manual checkout is not idempotent'; END IF;
+ -- Compatibility entry point must apply the same validation and snapshot.
+ PERFORM ventas_digitales.checkout_crear('https://issuer.example.invalid','customer-sub-50','qa50.example.invalid',
+  '[{"product_id":"00005000-0000-0000-0000-000000000008","quantity":1}]',
+  '{"address":"QA address","latitude":10.48,"longitude":-66.9}', 'realtime',
+  '{"method":"custom","methodId":"mbway","reference":"MB-LEGACY01","fields":{"phone":"+351912345678"}}','qa50-legacy-manual');
+ BEGIN
+  PERFORM pg_temp.qa50_checkout('{"method":"custom","methodId":"mbway","reference":"MB-009999"}','qa50-missing-manual-field');
+  RAISE EXCEPTION 'Missing required manual field accepted';
+ EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
+END $$;
+RESET ROLE;
+DO $$ BEGIN
+ IF NOT EXISTS(SELECT 1 FROM operaciones.pedidos WHERE idempotency_key='qa50-manual-fields'
+  AND estado='PENDING' AND pago_snapshot @> '{"method":"custom","status":"PENDING_VERIFICATION","fields":{"phone":"+351912345678"}}') THEN
+  RAISE EXCEPTION 'Manual declaration was not persisted pending verification'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM operaciones.pedidos WHERE idempotency_key='qa50-legacy-manual'
+  AND pago_snapshot @> '{"status":"PENDING_VERIFICATION","fields":{"phone":"+351912345678"}}') THEN
+  RAISE EXCEPTION 'Historical checkout lost manual fields'; END IF;
+ IF EXISTS(SELECT 1 FROM operaciones.pedidos WHERE idempotency_key='qa50-missing-manual-field') THEN
+  RAISE EXCEPTION 'Invalid declaration persisted an order'; END IF;
+END $$;
 SET CONSTRAINTS ALL IMMEDIATE;
 ROLLBACK;

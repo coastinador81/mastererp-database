@@ -120,3 +120,7 @@ Correccion del preflight customer_phone: el clasificador acepta el lote aislado
 y las pruebas verifican el comando workflow_dispatch y el rechazo de lotes
 desconocidos. No cambia SQL ni el contenido del lote; ejecutar las pruebas
 locales antes de publicar esta correccion.
+
+`192_storefront_manual_payment_fields.sql` amplía los métodos manuales existentes con referencia textual opcional y hasta cinco campos declarados por el comprador. Valida contra la configuración de la tienda y conserva PENDING_VERIFICATION. No acredita cobros ni modifica Pago Móvil/transferencia venezolanos. Aplicar el lote operations y ejecutar `tests/storefront_manual_payment_fields_test.sql` antes de publicar API/frontend.
+
+La migración 192 cubre tanto la firma histórica de ocho argumentos de `checkout_crear` como la firma de nueve usada por la API. La prueba de métodos verifica ambas, además del reintento idempotente y el rechazo de datos requeridos ausentes.
