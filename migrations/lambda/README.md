@@ -41,3 +41,8 @@ Se heredan los permisos actuales y futuros que se asignen al rol tenant.owner. N
 Publicacion: cambios solo del migrador/empaquetado/documentacion en dev -> workflow existente actualiza Lambda -> apply se omite por no cambiar schema/, seeds/ ni tests/. Esperar exito y verificar inspect antes de invocar apply por AWS CLI. No invocar apply_model ni reaplicar migraciones. Despues repetir apply e inspect para verificar idempotencia y persistencia. Un error revierte toda la transaccion. Retirar acceso requiere solicitud explicita y operacion acotada; revertir codigo no revierte una pertenencia confirmada. La contrasena temporal y la prueba de login corresponden al invitado; nunca se utilizan ni restablecen para validar sus permisos.
 
 El acceso total aprobado incluye los permisos actuales del catalogo que no esten en tenant.owner mediante overrides positivos exclusivamente en la nueva pertenencia. No se modifican role_permissions ni otras personas. Se exige full_catalog_access=true; en el alta de 19-11-2026 se detecto catalog.master.read fuera del rol. No se borran denegaciones de pertenencias existentes: cualquier estado distinto detiene la operacion. Los permisos futuros asignados al rol se heredan; los no asignados requieren revisar y ampliar explicitamente la pertenencia, sin comodines ni bypass de RLS.
+
+
+## Pago con solo referencia
+
+La migración 195 y los eventos aislados `validate_reference_only_payment_candidate` / `apply_reference_only_payment_model` resuelven la incompatibilidad de un pagador no recopilado. Ver [contrato, pruebas y recuperación](../../docs/STOREFRONT_REFERENCE_ONLY_PAYMENTS.md). No ejecutar apply_operations_model para aplicar esta corrección puntual.
