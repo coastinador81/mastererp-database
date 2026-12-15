@@ -124,3 +124,5 @@ locales antes de publicar esta correccion.
 `192_storefront_manual_payment_fields.sql` amplía los métodos manuales existentes con referencia textual opcional y hasta cinco campos declarados por el comprador. Valida contra la configuración de la tienda y conserva PENDING_VERIFICATION. No acredita cobros ni modifica Pago Móvil/transferencia venezolanos. Aplicar el lote operations y ejecutar `tests/storefront_manual_payment_fields_test.sql` antes de publicar API/frontend.
 
 La migración 192 cubre tanto la firma histórica de ocho argumentos de `checkout_crear` como la firma de nueve usada por la API. La prueba de métodos verifica ambas, además del reintento idempotente y el rechazo de datos requeridos ausentes.
+
+193: transferencia bancaria internacional en el método existente, con pedido pendiente. 194: revisión autorizada desde Ecommerce sin Finanzas, reutilizando revisiones y auditoría. Aplicar operations antes de actualizar las APIs Ecommerce/Pedidos y los frontends. No se introduce caducidad automática de reservas.

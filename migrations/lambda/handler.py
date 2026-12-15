@@ -154,6 +154,8 @@ SCHEMA_FILES = (
     "189_storefront_profile_international_phone.sql",
     "191_storefront_checkout_currency_precision.sql",
     "192_storefront_manual_payment_fields.sql",
+    "193_storefront_international_bank_transfer.sql",
+    "194_ecommerce_manual_payment_review.sql",
 )
 CONFIRMED_BASELINE_SCHEMAS = (
     '015_frontend_context.sql',

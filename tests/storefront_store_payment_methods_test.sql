@@ -153,5 +153,95 @@ DO $$ BEGIN
  IF EXISTS(SELECT 1 FROM operaciones.pedidos WHERE idempotency_key='qa50-missing-manual-field') THEN
   RAISE EXCEPTION 'Invalid declaration persisted an order'; END IF;
 END $$;
+-- International transfer is the same method, requires no Venezuelan payer,
+-- and remains unpaid until an authorized human verifies the actual receipt.
+UPDATE ventas_digitales.tiendas SET configuracion='{"payments":{"transferencia":true},"paymentDetails":{"bankTransfer":{"schemaVersion":2,"accountHolder":"QA Salas","accountDetails":"IBAN PT50 QA BANK DETAILS","bankAddress":"Lisboa","customerInformation":"Use o número da encomenda","showOnConfirmation":true}}}'
+ WHERE id='00005000-0000-0000-0000-000000000006';
+INSERT INTO plataforma.role_permissions(role_id,permission_code)
+ SELECT r.id,p.code FROM plataforma.roles r CROSS JOIN plataforma.permissions p
+ WHERE r.code='qa-storefront-store-pay-owner' AND p.code IN ('operations.orders.read','operations.orders.write') ON CONFLICT DO NOTHING;
+INSERT INTO plataforma.tenant_modules(tenant_id,module_id,status)
+ SELECT '00005000-0000-0000-0000-000000000002',id,'active' FROM plataforma.modules WHERE code='erp.operations'
+ ON CONFLICT DO NOTHING;
+SET LOCAL ROLE mastererp_app;
+DO $$ DECLARE response jsonb; order_id uuid;
+BEGIN
+ PERFORM set_config('app.current_operation','digital_sales.storefront.checkout',true);
+ response:=pg_temp.qa50_checkout('{"method":"transfer","format":"bank-transfer-v2"}','qa50-international');
+ order_id:=(response->>'id')::uuid;
+ IF response->'payment'->>'format' IS DISTINCT FROM 'bank-transfer-v2' THEN RAISE EXCEPTION 'Authoritative bank instructions missing'; END IF;
+ PERFORM set_config('app.current_operation','operations.orders.transition',true);
+ BEGIN
+  PERFORM ventas_digitales.pago_manual_revisar('00005000-0000-0000-0000-000000000003',order_id,1,'Buyer cannot validate their own payment','qa50-buyer-review');
+  RAISE EXCEPTION 'Buyer self-validation accepted';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ PERFORM set_config('app.current_user_id','00005000-0000-0000-0000-000000000001',true);
+ PERFORM set_config('app.current_operation','operations.orders.transition',true);
+ BEGIN
+  PERFORM ventas_digitales.pago_manual_revisar('00005000-0000-0000-0000-000000000003',order_id,1,'QA bank receipt verified','qa50-payment-review');
+  RAISE EXCEPTION 'Review without explicit permission accepted';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+END $$;
+RESET ROLE;
+INSERT INTO plataforma.role_permissions(role_id,permission_code)
+ SELECT id,'digital_sales.ecommerce.payments.review' FROM plataforma.roles WHERE code='qa-storefront-store-pay-owner';
+SET LOCAL ROLE mastererp_app;
+DO $$ DECLARE current_order jsonb; response jsonb; replay jsonb; order_id uuid; version_value bigint;
+BEGIN
+ -- Read through the authorized company-scoped API function.
+ PERFORM set_config('app.current_operation','digital_sales.storefront.checkout',true);
+ response:=pg_temp.qa50_checkout('{"method":"transfer","format":"bank-transfer-v2"}','qa50-international');
+ order_id:=(response->>'id')::uuid;
+ PERFORM set_config('app.current_user_id','00005000-0000-0000-0000-000000000001',true);
+ current_order:=operaciones.pedidos_leer('00005000-0000-0000-0000-000000000003',order_id);
+ version_value:=(current_order->>'version')::bigint;
+ IF current_order->'payment_snapshot'->>'status' IS DISTINCT FROM 'PENDING_VERIFICATION' THEN
+  RAISE EXCEPTION 'Bank transfer was marked paid at checkout'; END IF;
+ IF ventas_digitales.pago_manual_revision_contexto('00005000-0000-0000-0000-000000000003',order_id)->>'can_review_in_ecommerce' IS DISTINCT FROM 'true' THEN
+  RAISE EXCEPTION 'Authorized store reviewer not available without Finance'; END IF;
+ PERFORM set_config('app.current_operation','operations.orders.transition',true);
+ response:=ventas_digitales.pago_manual_revisar('00005000-0000-0000-0000-000000000003',order_id,version_value,'QA bank receipt verified','qa50-payment-review');
+ replay:=ventas_digitales.pago_manual_revisar('00005000-0000-0000-0000-000000000003',order_id,version_value,'QA bank receipt verified','qa50-payment-review');
+ IF response IS DISTINCT FROM replay OR response->>'status'<>'CONFIRMED' THEN
+  RAISE EXCEPTION 'Manual review failed confirmation/idempotency'; END IF;
+END $$;
+RESET ROLE;
+INSERT INTO plataforma.tenant_modules(tenant_id,module_id,status)
+ SELECT '00005000-0000-0000-0000-000000000002',id,'active' FROM plataforma.modules WHERE code='erp.finance'
+ ON CONFLICT DO NOTHING;
+SET LOCAL ROLE mastererp_app;
+DO $$ DECLARE response jsonb; order_id uuid;
+BEGIN
+ PERFORM set_config('app.current_operation','digital_sales.storefront.checkout',true);
+ response:=pg_temp.qa50_checkout('{"method":"transfer","format":"bank-transfer-v2"}','qa50-finance-required');
+ order_id:=(response->>'id')::uuid;
+ PERFORM set_config('app.current_user_id','00005000-0000-0000-0000-000000000001',true);
+ PERFORM set_config('app.current_operation','operations.orders.transition',true);
+ BEGIN
+  PERFORM ventas_digitales.pago_manual_revisar('00005000-0000-0000-0000-000000000003',order_id,1,'QA receipt','qa50-finance-bypass');
+  RAISE EXCEPTION 'Finance contract bypass accepted';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+END $$;
+RESET ROLE;
+-- A subscribed tenant continues through the existing Finance command, including
+-- custom manual methods; the Ecommerce-only review above remains prohibited.
+INSERT INTO plataforma.role_permissions(role_id,permission_code)
+ SELECT r.id,p.code FROM plataforma.roles r CROSS JOIN plataforma.permissions p
+ WHERE r.code='qa-storefront-store-pay-owner' AND p.code IN ('administration.receipts.validate','administration.sales.write','administration.read') ON CONFLICT DO NOTHING;
+UPDATE ventas_digitales.tiendas SET configuracion=jsonb_set(configuracion,'{paymentDetails,customMethods}',
+ '[{"id":"finance-custom","name":"QA manual","instructions":"QA bank details","enabled":true}]')
+ WHERE id='00005000-0000-0000-0000-000000000006';
+SET LOCAL ROLE mastererp_app;
+DO $$ DECLARE response jsonb; review jsonb;
+BEGIN
+ PERFORM set_config('app.current_operation','digital_sales.storefront.checkout',true);
+ response:=pg_temp.qa50_checkout('{"method":"custom","methodId":"finance-custom","reference":"99112233"}','qa50-finance-custom');
+ PERFORM set_config('app.current_operation','administration.receipts.validate',true);
+ review:=administracion.pago_revisar('00005000-0000-0000-0000-000000000003',(response->>'id')::uuid,1,
+  'VALIDATED','QA Finance verification',jsonb_build_object('exchange_rate',jsonb_build_object('rate',1,'date',current_date,'source','QA fixture')),'qa50-finance-custom-review');
+ IF review->>'decision'<>'VALIDATED' OR review->'sale' IS NULL OR review->'sale'='null'::jsonb THEN
+  RAISE EXCEPTION 'Finance custom method did not retain the financial posting flow'; END IF;
+END $$;
+RESET ROLE;
 SET CONSTRAINTS ALL IMMEDIATE;
 ROLLBACK;

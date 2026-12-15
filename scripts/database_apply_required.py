@@ -60,6 +60,8 @@ OPERATIONS_PATHS={
     'tests/operations_fulfillment_ecommerce_test.sql',
     'tests/operations_nodes_inventory_test.sql',
     'schema/192_storefront_manual_payment_fields.sql',
+    'schema/193_storefront_international_bank_transfer.sql',
+    'schema/194_ecommerce_manual_payment_review.sql',
     'tests/storefront_store_payment_methods_test.sql',
     'tests/storefront_manual_payment_fields_test.sql',
     'tests/finance_payment_reference_conflicts_test.sql',
