@@ -21,6 +21,8 @@ def package(destination, dependencies):
             if "sql/" + name in files:
                 raise ValueError("SQL basename collision")
             files["sql/" + name] = root / folder / name
+    files["storefront_snapshot_export.py"] = handler.with_name("storefront_snapshot_export.py")
+    files["salas_snapshot_plan.json"] = handler.with_name("salas_snapshot_plan.json")
     files["storefront_migration_inventory.py"] = handler.with_name("storefront_migration_inventory.py")
     files["dev_storefront_coverage.py"] = handler.with_name("dev_storefront_coverage.py")
     files["common_code_validation.py"] = handler.with_name("common_code_validation.py")

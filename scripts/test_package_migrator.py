@@ -17,6 +17,8 @@ class PackageMigratorTest(unittest.TestCase):
                 self.assertIn("phase6_validation.py", archive.namelist())
                 self.assertIn("migration_batches.py", archive.namelist())
                 self.assertIn("storefront_migration_inventory.py", archive.namelist())
+                self.assertIn("storefront_snapshot_export.py", archive.namelist())
+                self.assertIn("salas_snapshot_plan.json", archive.namelist())
 
     def test_purchase_suggestions_sql_is_packaged(self):
         with tempfile.TemporaryDirectory() as folder:

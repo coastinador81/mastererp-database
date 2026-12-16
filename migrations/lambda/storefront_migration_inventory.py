@@ -11,6 +11,9 @@ IDENTIFIER = re.compile(r'^[a-z][a-z0-9_]*$')
 
 
 def execute(connection, event, context):
+    if event.get("action") == "export_storefront_snapshot":
+        from storefront_snapshot_export import execute as export
+        return export(connection, event, context)
     begun = False
     try:
         _dev_guard(context)

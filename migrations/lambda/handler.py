@@ -201,7 +201,7 @@ def lambda_handler(event, context):
     correlation_id = getattr(context, "aws_request_id", "unknown")
     sql_dir = Path(__file__).parent / "sql"
     connection = open_connection()
-    if event.get("action") == "inspect_storefront_migration":
+    if event.get("action") in ("inspect_storefront_migration", "export_storefront_snapshot"):
         return inspect_storefront_migration(connection, event, context)
     if event.get("action") == "dev_storefront_coverage":
         from dev_storefront_coverage import execute
