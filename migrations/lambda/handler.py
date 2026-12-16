@@ -1,9 +1,9 @@
 """Migration Lambda for the MasterERP DEV PostgreSQL database."""
-
 import hashlib,json,os,re
 from pathlib import Path
 import boto3,pg8000.native
 from migration_runtime import apply_phase6,open_connection,run_rollback_fixture
+from storefront_migration_inventory import execute as inspect_storefront_migration
 from migration_batches import FRONTEND_CONTEXT_SCHEMA, schema_files_for_batch, operations_model_schema
 SCHEMA_FILES = (
     "001_extensions_and_schemas.sql", "002_platform_core.sql",
@@ -196,13 +196,13 @@ TEST_FILES = (
     "supplier_company_nodes_test.sql", "storefront_reference_only_payment_test.sql", "storefront_customer_payment_report_test.sql",
 )
 SQL_FILES = SCHEMA_FILES + SEED_FILES + TEST_FILES
-
-
 def lambda_handler(event, context):
     """Apply the packaged database model only after an explicit invocation."""
     correlation_id = getattr(context, "aws_request_id", "unknown")
     sql_dir = Path(__file__).parent / "sql"
     connection = open_connection()
+    if event.get("action") == "inspect_storefront_migration":
+        return inspect_storefront_migration(connection, event, context)
     if event.get("action") == "dev_storefront_coverage":
         from dev_storefront_coverage import execute
         try:

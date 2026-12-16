@@ -16,6 +16,7 @@ class PackageMigratorTest(unittest.TestCase):
             with zipfile.ZipFile(destination) as archive:
                 self.assertIn("phase6_validation.py", archive.namelist())
                 self.assertIn("migration_batches.py", archive.namelist())
+                self.assertIn("storefront_migration_inventory.py", archive.namelist())
 
     def test_purchase_suggestions_sql_is_packaged(self):
         with tempfile.TemporaryDirectory() as folder:
