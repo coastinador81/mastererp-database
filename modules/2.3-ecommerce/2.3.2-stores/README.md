@@ -22,3 +22,13 @@ Capa: datos. Dependencias: contexto autenticado, tenant y contratos del padre cu
 Estado verificable: configuración autorizada y catálogo público por tenant/dominio aprobados en PostgreSQL desechable. Aplicación DEV pendiente.
 
 Validaciones: estructura local mediante scripts/validate_structure.py. Pendientes: contratos específicos, responsable nominal y pruebas funcionales antes de habilitar esta capacidad.
+
+
+## Declaración posterior de pago (candidata 196)
+
+`cliente_pago_reportar` resuelve cliente mediante issuer/subject/dominio y tenant,
+bloquea el pedido propio pendiente y compara versión. Referencia global textual
+(1–80) y banco opcional (hasta 120), reserva en el registro canónico de referencias,
+auditoría mínima e idempotencia por pedido. Mantiene PENDING_VERIFICATION y nunca
+liquida ni confirma. El portal añade version; un reporte existente no se edita.
+Prueba rollback-only: storefront_customer_payment_report_test.sql. No aplicado a DEV.
