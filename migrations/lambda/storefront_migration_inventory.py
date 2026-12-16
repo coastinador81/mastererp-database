@@ -6,7 +6,7 @@ import re
 from uuid import UUID
 from dev_validation import _dev_guard
 
-SCHEMAS = ('ventas_digitales', 'catalogo', 'operaciones', 'administracion', 'organizacion', 'transporte')
+SCHEMAS = ('ventas_digitales', 'catalogo', 'operaciones', 'administracion', 'organizacion', 'transporte', 'integraciones', 'auditoria', 'plataforma')
 IDENTIFIER = re.compile(r'^[a-z][a-z0-9_]*$')
 
 
@@ -28,31 +28,45 @@ def execute(connection, event, context):
             raise ValueError('Store/tenant scope mismatch')
         tenant, company, store, state = stores[0]
         companies = connection.run('SELECT count(*) FROM organizacion.companies WHERE tenant_id=:tenant::uuid', tenant=tenant)[0][0]
-        columns = connection.run("SELECT table_schema,table_name,column_name FROM information_schema.columns WHERE table_schema IN ('ventas_digitales','catalogo','operaciones','administracion','organizacion','transporte') ORDER BY table_schema,table_name,ordinal_position")
+        columns = connection.run("SELECT table_schema,table_name,column_name FROM information_schema.columns WHERE table_schema IN ('ventas_digitales','catalogo','operaciones','administracion','organizacion','transporte','integraciones','auditoria') OR (table_schema='plataforma' AND table_name='idempotency_keys') ORDER BY table_schema,table_name,ordinal_position")
         tables = {}
         for schema, table, column in columns:
             if schema not in SCHEMAS or not IDENTIFIER.fullmatch(table) or not IDENTIFIER.fullmatch(column):
                 raise ValueError('Unexpected source identifier')
             tables.setdefault((schema, table), []).append(column)
+        relations = connection.run("SELECT n.nspname,c.relname,c.relkind,ARRAY(SELECT a.attname FROM pg_index i CROSS JOIN LATERAL unnest(i.indkey) WITH ORDINALITY k(attnum,pos) JOIN pg_attribute a ON a.attrelid=c.oid AND a.attnum=k.attnum WHERE i.indrelid=c.oid AND i.indisprimary AND k.pos<=i.indnkeyatts ORDER BY k.pos) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname IN ('ventas_digitales','catalogo','operaciones','administracion','organizacion','transporte','integraciones','auditoria','plataforma') AND c.relkind IN ('r','p','v','m') AND NOT c.relispartition")
+        metadata = {(schema, table): {'relation_kind': kind, 'primary_key': list(keys or [])} for schema, table, kind, keys in relations}
+        foreign_keys = connection.run("SELECT ns.nspname,src.relname,c.conname,nt.nspname,dst.relname,pg_get_constraintdef(c.oid) FROM pg_constraint c JOIN pg_class src ON src.oid=c.conrelid JOIN pg_namespace ns ON ns.oid=src.relnamespace JOIN pg_class dst ON dst.oid=c.confrelid JOIN pg_namespace nt ON nt.oid=dst.relnamespace WHERE c.contype='f' AND ns.nspname IN ('ventas_digitales','catalogo','operaciones','administracion','organizacion','transporte','integraciones','auditoria') ORDER BY ns.nspname,src.relname,c.conname")
         inventory = []
         for (schema, table), fields in tables.items():
             entry = {'schema': schema, 'table': table, 'columns': fields}
-            if 'tenant_id' not in fields:
+            entry.update(metadata.get((schema, table), {'relation_kind': 'UNKNOWN', 'primary_key': []}))
+            if entry['relation_kind'] not in ('r', 'p'):
+                entry['scope'] = 'DERIVED_OR_UNKNOWN_NOT_EXPORTED'
+                inventory.append(entry)
+                continue
+            company_field = next((field for field in ('empresa_id', 'company_id') if field in fields), None)
+            if 'tenant_id' not in fields and not company_field and not (schema == 'plataforma' and table == 'idempotency_keys'):
                 entry['scope'] = 'REFERENCE_REQUIRES_REVIEW'
             else:
-                company_field = next((field for field in ('empresa_id', 'company_id') if field in fields), None)
-                clause = 'tenant_id=:tenant::uuid'
-                params = {'tenant': tenant}
+                params, clauses = {}, []
+                if 'tenant_id' in fields:
+                    clauses.append('tenant_id=:tenant::uuid')
+                    params['tenant'] = tenant
+                elif schema == 'plataforma' and table == 'idempotency_keys':
+                    clauses.append('request_tenant_id=:tenant::uuid')
+                    params['tenant'] = tenant
                 if company_field:
-                    clause += f' AND "{company_field}"=:company::uuid'
+                    clauses.append(f'"{company_field}"=:company::uuid')
                     params['company'] = company
                 entry['scope'] = 'COMPANY' if company_field else 'TENANT_REQUIRES_MEMBERSHIP_REVIEW'
-                entry['rows'] = connection.run(f'SELECT count(*) FROM "{schema}"."{table}" WHERE {clause}', **params)[0][0]
+                entry['rows'] = connection.run(f'SELECT count(*) FROM "{schema}"."{table}" WHERE ' + ' AND '.join(clauses), **params)[0][0]
             inventory.append(entry)
         return {'status': 'succeeded', 'read_only': True, 'domain': event['domain'],
                 'tenant_id': tenant, 'company_id': company, 'store_id': store, 'store_state': state,
-                'companies_in_tenant': companies, 'tables': inventory, 'exported_rows': 0,
-                'scope_complete': False, 'note': 'Counts only; dependencies outside listed schemas and tenant-only rows require review.'}
+                'companies_in_tenant': companies, 'tables': inventory,
+                'foreign_keys': [{'schema': row[0], 'table': row[1], 'constraint': row[2], 'target_schema': row[3], 'target_table': row[4], 'definition': row[5]} for row in foreign_keys], 'exported_rows': 0,
+                'scope_complete': False, 'note': 'Counts/keys only; derived views excluded; shared references, tenant-only rows and legacy idempotency without request_tenant_id require review.'}
     finally:
         try:
             if begun:

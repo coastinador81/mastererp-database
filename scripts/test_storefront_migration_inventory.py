@@ -18,7 +18,7 @@ class InventoryTests(unittest.TestCase):
     def test_readonly_scope_counts_and_rollback(self):
         conn = Mock()
         conn.run.side_effect = [None, None, [['on']], [[TENANT, COMPANY, 'store', 'ACTIVE']], [[1]],
-                                [['operaciones', 'pedidos', 'tenant_id'], ['operaciones', 'pedidos', 'empresa_id']], [[8]], None]
+                                [['operaciones', 'pedidos', 'tenant_id'], ['operaciones', 'pedidos', 'empresa_id']], [['operaciones', 'pedidos', 'r', ['id']]], [], [[8]], None]
         result = execute(conn, EVENT, CONTEXT)
         self.assertEqual(result['tables'][0]['rows'], 8)
         self.assertEqual(result['exported_rows'], 0)
@@ -44,6 +44,18 @@ class InventoryTests(unittest.TestCase):
                 execute(conn, event, CONTEXT)
             conn.run.assert_not_called()
             conn.close.assert_called_once()
+
+    @patch.dict(os.environ, {'ENVIRONMENT': 'dev', 'DB_NAME': 'mastererp'})
+    def test_views_not_counted_and_company_only_tables_scoped(self):
+        conn = Mock()
+        conn.run.side_effect = [None, None, [['on']], [[TENANT, COMPANY, 'store', 'ACTIVE']], [[1]],
+                                [['operaciones', 'orders_view', 'tenant_id'], ['operaciones', 'legacy_state', 'company_id']],
+                                [['operaciones', 'orders_view', 'v', []], ['operaciones', 'legacy_state', 'r', ['company_id']]], [], [[3]], None]
+        result = execute(conn, EVENT, CONTEXT)
+        self.assertEqual(result['tables'][0]['scope'], 'DERIVED_OR_UNKNOWN_NOT_EXPORTED')
+        self.assertNotIn('rows', result['tables'][0])
+        self.assertEqual(conn.run.call_args_list[-2].kwargs, {'company': COMPANY})
+        self.assertEqual(result['tables'][1]['primary_key'], ['company_id'])
 
     @patch.dict(os.environ, {'ENVIRONMENT': 'prod', 'DB_NAME': 'mastererp'})
     def test_rejects_other_environment(self):
