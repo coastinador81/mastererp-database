@@ -108,6 +108,7 @@ SCHEMA_FILES = (
     "193_storefront_international_bank_transfer.sql",
     "194_ecommerce_manual_payment_review.sql", "195_storefront_reference_only_payment_declaration.sql", "196_storefront_customer_payment_report.sql",
     "197_public_storefront_binding.sql", "198_standard_domain_registry.sql",
+    "199_standard_payment_account_routing.sql",
 )
 CONFIRMED_BASELINE_SCHEMAS = (
     '015_frontend_context.sql',
