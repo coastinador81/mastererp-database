@@ -73,3 +73,19 @@ Requiere boto3 disponible. Guarda source/staging JSONL y manifiestos en director
 DynamoDB. No compartir los JSONL ni subirlos a Git; compartir solo el resumen.
 Se conserva el origen y sus escrituras; antes de cualquier corte habrá que volver
 a capturar/reconciliar los cambios y validar adaptadores, stock, pagos y rollback.
+
+## Carga candidata en staging DynamoDB
+
+`scripts/import_standard_snapshot.py` ensaya por defecto. Solo admite la cuenta
+277352717693/us-west-1, tabla mastererp-dev-salascorreia-staging-20261216-operations
+propiedad del stack mastererp-dev-salascorreia-standard-staging. Verifica tags de
+scope, TrafficState=UNBOUND, PITR, cifrado y protección de borrado. El argumento
+--expected-sha256 debe coincidir con la copia revisada; verifica source → staging
+antes de abrir AWS. Con --apply inserta con condiciones de no existencia en
+transacciones de hasta 25 registros. Marca de snapshot permite reanudar el mismo
+import; rechaza otra copia o registros conflictivos sin sobrescribirlos. Relee la
+tabla completa de staging con consistencia fuerte y compara todos los registros,
+normalizando únicamente la representación numérica equivalente de DynamoDB.
+Guarda informe privado al verificar; live_ready=false permanece. No concede
+permisos, cambia bindings, elimina datos ni habilita APIs DynamoDB.
+Pruebas: python3 -m unittest discover -s scripts -p test_import_standard_snapshot.py.
