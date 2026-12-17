@@ -31,6 +31,35 @@ def execute(connection, event, context):
             raise ValueError('Store/tenant scope mismatch')
         tenant, company, store, state = stores[0]
         companies = connection.run('SELECT count(*) FROM organizacion.companies WHERE tenant_id=:tenant::uuid', tenant=tenant)[0][0]
+        if event["action"] == "inspect_storefront_runtime_context":
+            locale = connection.run(
+                "SELECT datcollate,datctype FROM pg_database WHERE datname=current_database()"
+            )[0]
+            bindings = connection.run("""
+                SELECT b.id::text,b.installation_id::text,b.resource_set_id::text,
+                       b.version,b.status,r.resource_ref,r.profile,r.status,
+                       r.contract_version,i.status,i.environment,i.region
+                FROM plataforma.company_resource_bindings b
+                JOIN plataforma.resource_sets r
+                  ON (r.tenant_id,r.installation_id,r.id)=
+                     (b.tenant_id,b.installation_id,b.resource_set_id)
+                JOIN plataforma.customer_installations i
+                  ON (i.tenant_id,i.id)=(b.tenant_id,b.installation_id)
+                WHERE b.tenant_id=:tenant::uuid AND b.company_id=:company::uuid
+                  AND b.status IN ('PLANNED','ACTIVE','MIGRATING')
+            """, tenant=tenant, company=company)
+            fields = (
+                "binding_id","installation_id","resource_set_id","binding_version",
+                "binding_status","resource_ref","profile","resource_status",
+                "contract_version","installation_status","environment","region"
+            )
+            return {
+                "status":"succeeded","read_only":True,
+                "tenant_id":tenant,"company_id":company,"store_id":store,
+                "companies_in_tenant":companies,
+                "database_collation":locale[0],"database_ctype":locale[1],
+                "bindings":[dict(zip(fields,row)) for row in bindings]
+            }
         columns = connection.run("SELECT table_schema,table_name,column_name FROM information_schema.columns WHERE table_schema IN ('ventas_digitales','catalogo','operaciones','administracion','organizacion','transporte','integraciones','auditoria') OR (table_schema='plataforma' AND table_name='idempotency_keys') ORDER BY table_schema,table_name,ordinal_position")
         tables = {}
         for schema, table, column in columns:
